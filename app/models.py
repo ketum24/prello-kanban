@@ -53,6 +53,7 @@ class List(Base):
     __tablename__ = "list_info"
     id: Mapped[int] = mapped_column(primary_key=True)
     board_id: Mapped[int] = mapped_column(ForeignKey("board_info.id"))
+    title: Mapped[str] = mapped_column(String(30))
     position: Mapped[int] = mapped_column()
     created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
     board: Mapped["Board"] = relationship(back_populates="lists")
