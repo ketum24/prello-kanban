@@ -1,6 +1,17 @@
-def main():
-    print("Hello from prello-kanban-app!")
+from fastapi import FastAPI
+from contexlib import asynccontextmanager
+from core import db
 
 
-if __name__ == "__main__":
-    main()
+@asynccontextmanager
+async def lifespan(app: FastAPI)
+    await init_models()
+    yield
+
+app = FastAPI(title="PrelloAPI", lifespan=lifespan)
+
+# app.include_router()
+
+
+
+
