@@ -5,13 +5,14 @@ from typing import Optional, List
 
 class UserBase(BaseModel):
     username: str = Field(
-    ...,
-    min_length=6,
-    max_length=30,
-    pattern=r"^[A-Za-z0-9_]+$",
-    description="Username can only include letters, numbers and underscores."
+        ...,
+        min_length=6,
+        max_length=30,
+        pattern=r"^[A-Za-z0-9_]+$",
+        description="Username can only include letters, numbers and underscores."
     )
     email: EmailStr
+
 
 
 class UserCreate(UserBase):
@@ -32,22 +33,22 @@ class UserRead(UserBase):
 
 class UserUpdate(BaseModel):
     username: Optional[str] = Field(
-    default=None,
-    min_length=6,
-    max_length=30,
-    description="Username can only include letters, numbers and underscores."
-    )    
+        default=None,
+        min_length=6,
+        max_length=30,
+        pattern=r"^[A-Za-z0-9_]+$",
+        description="Username can only include letters, numbers and underscores."
+    )
     email: Optional[EmailStr] = Field(
-    default=None,
-    description="Users' email address (optional)"
+        default=None,
+        description="Users' email address (optional)"
     )
     password: Optional[str] = Field(
-    default=None,
-    min_length=8,
-    max_length=100,
-    description="Username can only include letters, numbers and underscores."
-    )    
- 
+        default=None,
+        min_length=8,
+        max_length=100,
+    )
+
 
 
 
