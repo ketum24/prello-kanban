@@ -1,6 +1,7 @@
 from pydantic import BaseModel, Field
 from datetime import datetime
 from typing import Optional, List
+from list import ListRead
 
 
 class BoardBase(BaseModel):
@@ -19,7 +20,7 @@ class BoardRead(BoardBase):
     id: int
     group_id: int
     created_at: datetime
-#    lists: List["ListRead"] = []
+    lists: List["ListRead"] = []
 
 
 class BoardUpdate(BaseModel):
