@@ -1,6 +1,7 @@
 from pydantic import BaseModel, Field
 from datetime import datetime
 from typing import Optional, List
+from board import BoardRead
 
 
 class GroupBase(BaseModel):
@@ -24,7 +25,7 @@ class GroupRead(GroupBase):
     id: int
     created_by_id: int
     created_at: datetime
-#    boards: List["BoardRead"] = []
+    boards: List["BoardRead"] = []
     class Config:
         from_attributes = True
 
