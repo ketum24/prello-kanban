@@ -1,6 +1,8 @@
 from pydantic import BaseModel, Field, EmailStr
 from datetime import datetime
 from typing import Optional, List
+from group import GroupRead
+from task import TaskRead
 
 
 class UserBase(BaseModel):
@@ -25,8 +27,8 @@ class UserCreate(UserBase):
 
 class UserRead(UserBase):
     id: int
-#    group: list[GroupRead]
-#    task: list[TaskRead]
+    group: list[GroupRead]
+    task: list[TaskRead]
     class Config:
         from_attributes = True
 
