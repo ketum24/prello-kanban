@@ -27,8 +27,8 @@ class UserCreate(UserBase):
 
 class UserRead(UserBase):
     id: int
-    group: list[GroupRead]
-    task: list[TaskRead]
+    group: List["GroupRead"]
+    task: List["TaskRead"]
     class Config:
         from_attributes = True
 
