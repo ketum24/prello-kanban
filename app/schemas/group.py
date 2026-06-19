@@ -8,7 +8,7 @@ class GroupBase(BaseModel):
     name: str = Field(
         ...,
         max_length=30,
-        pattern=r"^[A-Zz-a0-9_ ]+$"
+        pattern=r"^[A-Za-z0-9_ ]+$"
     )
     description: str = Field(
         ...,
@@ -34,10 +34,10 @@ class GroupUpdate(BaseModel):
     name: Optional[str] = Field(
         default=None,
         max_length=30,
-        pattern=r"^[A-Zz-a0-9_ ]+$"
+        pattern=r"^[A-Za-z0-9_ ]+$"
     )
     description: str = Field(
         default=None,
         max_length=250,
-        pattern=r"^[A-Zz-a0-9_,. ]+$"
+        pattern=r"^[A-Za-z0-9_,. ]+$"
     )

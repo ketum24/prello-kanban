@@ -1,7 +1,7 @@
 from pydantic import BaseModel, Field
 from datetime import datetime
 from typing import Optional, List
-from enum import enum
+from enum import Enum
 
 
 class GroupRole(str, enum):
@@ -13,7 +13,7 @@ class GroupRole(str, enum):
 class MemberBase(BaseModel):
     user_id: int
     group_id: int
-    role: GroupRole = GroupRole.Member
+    role: GroupRole = GroupRole.MEMBER
 
 
 class MemberCreate(BaseModel):
