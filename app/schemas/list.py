@@ -20,7 +20,8 @@ class ListCreate(ListBase):
 class ListRead(ListBase):
     created_at: datetime
     tasks: List["TaskRead"] = []
-
+    class Config:
+        from_attributes = True
 
 class ListUpdate(BaseModel):
     title: Optional[str] = Field(
