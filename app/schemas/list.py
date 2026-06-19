@@ -1,7 +1,7 @@
 from pydantic import BaseModel, Field
 from datetime import datetime
 from typing import Optional, List
-
+from task import TaskRead   
 
 class ListBase(BaseModel):
     title: str = Field(
@@ -19,7 +19,7 @@ class ListCreate(ListBase):
 
 class ListRead(ListBase):
     created_at: datetime
-#    tasks: List["TaskRead"] = []
+    tasks: List["TaskRead"] = []
 
 
 class ListUpdate(BaseModel):
