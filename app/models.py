@@ -13,7 +13,7 @@ class User(Base):
     username: Mapped[str] = mapped_column(String(30))
     email: Mapped[str] = mapped_column()
     hashed_password: Mapped[str] = mapped_column() 
-    created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
+    created_at: Mapped[datetime] = mapped_column(datetime, default=datetime.utcnow)
     memberships : Mapped[List["Members"]] = relationship(back_populates="user")
 
 class Group(Base):
@@ -23,7 +23,7 @@ class Group(Base):
     description: Mapped[str] = mapped_column(String(250))
     boards: Mapped[List["Board"]] = relationship(back_populates="group")
     created_by_id: Mapped[int] = mapped_column(ForeignKey("user_account.id"))
-    created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
+    created_at: Mapped[datetime] = mapped_column(datetime, default=datetime.utcnow)
 
 
 
@@ -32,7 +32,7 @@ class Member(Base):
     group_id: Mapped[int] = mapped_column(ForeignKey("group_info.id"), primary_key=True)
     user_id: Mapped[int] = mapped_column(ForeignKey("user_account.id"), primary_key=True)
     role: Mapped[str] = mapped_column(String(30))
-    joined_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
+    joined_at: Mapped[datetime] = mapped_column(datetime, default=datetime.utcnow)
     user: Mapped["User"] = relationship(back_populates="memberships")
     group: Mapped["Group"] = relationship()
 
@@ -44,7 +44,7 @@ class Board(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     group_id: Mapped[int] = mapped_column(ForeignKey("group_info.id"))
     title: Mapped[str] = mapped_column(String(50))
-    created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
+    created_at: Mapped[datetime] = mapped_column(datetime, default=datetime.utcnow)
     group: Mapped["Group"] = relationship(back_populates="boards")
     lists: Mapped[List["List"]] = relationship(back_populates="board")
 
@@ -55,7 +55,7 @@ class List(Base):
     board_id: Mapped[int] = mapped_column(ForeignKey("board_info.id"))
     title: Mapped[str] = mapped_column(String(30))
     position: Mapped[int] = mapped_column()
-    created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
+    created_at: Mapped[datetime] = mapped_column(datetime, default=datetime.utcnow)
     board: Mapped["Board"] = relationship(back_populates="lists")
     tasks: Mapped[List["Task"]] = relationship(back_populates="list")
 
@@ -69,6 +69,6 @@ class Task(Base):
     position: Mapped[int] = mapped_column()
     assigned_to_id: Mapped[Optional[int]] = mapped_column(ForeignKey("user_account.id"))
     created_by: Mapped[int] = mapped_column(ForeignKey("user_account.id"))
-    due_date: Mapped[datetime] = mapped_column(DateTime, default=None)
-    completed_at: Mapped[datetime] = mapped_column(DateTime, default=None)
+    due_date: Mapped[datetime] = mapped_column(datetime, default=None)
+    completed_at: Mapped[datetime] = mapped_column(datetime, default=None)
     list: Mapped["List"] = relationship(back_populates="tasks")
