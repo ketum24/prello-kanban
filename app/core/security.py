@@ -1,8 +1,11 @@
-
 from pwdlib import PasswordHash
 import os
 from dotenv import load_dotenv
 from pathlib import Path
+from datetime import datetime, timezone, timedelta
+import jwt
+
+
 
 password_hash = PasswordHash.recommended()
 
@@ -16,3 +19,13 @@ ALGORITHM = os.getenv('ALGORITHM')
 
 def pw_hasher(password):
     return password_hash.hash(password)
+
+
+def create_token(payload_data: dict):
+    expire = datetime.now(timezone.utc) + timedelta(minutes=15)
+
+    to_encode = payload_data.copy()
+    to_encode.update({'exp': expire, 'iat': datetime.now(timezone.utc)})
+
+    token = jwt.encode(to_encode, SECRET_KEY, algorithm=ALGORITHM) 
+    return token
