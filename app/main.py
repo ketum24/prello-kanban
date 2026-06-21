@@ -5,7 +5,7 @@ from api.routes import users
 
 
 @asynccontextmanager
-async def lifespan(app: FastAPI)
+async def lifespan(app: FastAPI):
     await init_models()
     yield
 
