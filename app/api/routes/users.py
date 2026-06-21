@@ -1,5 +1,5 @@
 from fastapi import APIRouter, Depends, status, HTTPException
-from sqlalchemy.orm import Sessionn
+from sqlalchemy.orm import Session
 import schemas
 import core
 import crud
