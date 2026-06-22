@@ -11,7 +11,7 @@ oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/login")
 password_hash = PasswordHash.recommended()
 
 
-env_path = Path('..') / Path('..') / '.env'
+env_path = Path(__file__).resolve().parent.parent.parent / '.env'
 
 load_dotenv(dotenv_path=env_path)
 SECRET_KEY = os.getenv('SECRET_KEY')
