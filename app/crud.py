@@ -59,3 +59,48 @@ async def delete_current_user(db: Session, current_user: User):
     result = await db.execute(stmt)
     return None
 
+
+'''
+
+GROUP CRUD FUNCTIONS
+
+'''
+async def create_group(db: Session, group_data: group.GroupCreate):
+    new_group = Group(
+        name=group_data.name,
+        description=group_data.description
+    )
+    db.add(new_group)
+    await db.commit()
+    await db.refresh(new_group)
+    return new_group
+
+
+async def get_group_by_id(db: Session, group_id: int):
+    stmt = select(Group).where(Group.id == group_id)
+    result = await db.execute(stmt)
+    return result.scalars().first()
+
+
+async def get_groups_by_creator_id(db: Session, creator_id: int)
+    stmt = select(Group).where(Group.created_by_id == creator_id)
+    result = await db.execute(stmt)
+    return result.scalars().all()
+
+
+async def update_group(db: Session, the_group: Group, group_update: group.GroupUpdate):
+    update_data = group_update.model_dump(exclude_unset=True)
+
+    for field, value in update_data.items():
+        setattr(the_group, field, value)
+
+    await db.commit()
+    await db.refresh(the_group)
+    return group
+
+
+async def delete_group(db: Session, delete_group: Group):
+    stmt = delete(Group).where(Group.id == delete_group.id)
+    result = await db.execute(stmt)
+    return None
+
