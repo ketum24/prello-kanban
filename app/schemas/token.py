@@ -1,5 +1,5 @@
 from pydantic import BaseModel
-from typing import Optinal, List
+from typing import Optional, List
 
 class Token(BaseModel):
     access_token: str

@@ -1,7 +1,4 @@
 import pytest
-from app.api.routes import users
-from app.core.db import get_db
-from sqlalchemy.orm import Session
 
 
 @pytest.mark.asyncio

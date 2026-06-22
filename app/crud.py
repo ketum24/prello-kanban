@@ -28,13 +28,13 @@ async def get_user_by_id(db: Session, user_id:int):
     return result.scalars().first()
 
 
-async def get_user_by_username(db: Session, username:user.UserBase.username):
+async def get_user_by_username(db: Session, username: str):
     stmt = select(User).where(User.username == username)
     result = await db.execute(stmt)
     return result.scalars().first()
 
 
-async def get_user_by_email(db: Session, email:user.UserBase.email):
+async def get_user_by_email(db: Session, email: str):
     stmt = select(User).where(User.email == email)
     result = await db.execute(stmt)
     return result.scalars().first()
