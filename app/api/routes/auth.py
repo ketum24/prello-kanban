@@ -1,16 +1,15 @@
 from fastapi import APIRouter, Depends, status, HTTPException
 from fastapi.security import OAuth2PasswordRequestForm
 from sqlalchemy.orm import Session
-from app.schemas.token import Token, TokenData
+from app.schemas.token import Token
 from app.core.security import create_token
 from app.core.db import get_db
 from app.crud import get_user_by_username
 from app.api.deps import verify_pw
 
-
 router = APIRouter()
 
-@router.post('', response_model=Token)
+@router.post('/login', response_model=Token)
 async def login(
     form_data: OAuth2PasswordRequestForm = Depends(),
     db: Session = Depends(get_db)
@@ -25,5 +24,3 @@ async def login(
     access_token = create_token(payload_data={'user_id': user.id})
 
     return {"access_token": access_token, "token_type": "bearer"}
-
-

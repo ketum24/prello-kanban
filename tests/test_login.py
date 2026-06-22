@@ -21,7 +21,7 @@ async def test_login_success(client, test_user):
         'password': "secretpassword"
     }
 
-    response = await client.post("/login", data=login_data)
+    response = await client.post("/auth/login", data=login_data)
 
     assert response.status_code == 200
     assert "access_token" in response.json()
