@@ -1,7 +1,7 @@
 from fastapi import FastAPI
 from contextlib import asynccontextmanager
 from app.core import db
-from app.api.routes import users
+from app.api.routes import users, login
 from app.core.db import init_models
 
 @asynccontextmanager
@@ -15,6 +15,12 @@ app.include_router(
     users.router,
     prefix="/users",
     tags=["Users Management"]
+)
+
+app.include_router(
+    login.router,
+    prefix="/login",
+    tags=["Login Route"]
 )
 
 
