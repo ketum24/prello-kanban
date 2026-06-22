@@ -2,7 +2,7 @@ from fastapi import FastAPI
 from contextlib import asynccontextmanager
 from app.core import db
 from app.api.routes import users
-
+from app.core.db import init_models
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
