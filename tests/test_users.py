@@ -12,7 +12,7 @@ async def test_create_user_success(client):
         'password': "secure_password_123"
     }
 
-    response = await client.post("/register", json=payload)
+    response = await client.post("/users/register", json=payload)
 
     assert response.status_code == 201
     assert response.json()["username"] == "Prello_User"
@@ -26,9 +26,9 @@ async def test_create_user_already_exists(client):
         'password': "secure_password_123"
     }
 
-    await client.post("/register", json=payload) # first register
+    await client.post("/users/register", json=payload) # first register
 
-    response = await client.post("register", json=payload) # duplicated register
+    response = await client.post("/users/register", json=payload) # duplicated register
 
     assert response.status_code == 400
     assert response.json()["detail"] == "Username is already taken"

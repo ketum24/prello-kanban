@@ -1,7 +1,7 @@
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, ConfigDict
 from datetime import datetime
 from typing import Optional, List
-from board import BoardRead
+from app.schemas.board import BoardRead
 
 
 class GroupBase(BaseModel):
@@ -13,7 +13,7 @@ class GroupBase(BaseModel):
     description: str = Field(
         ...,
         max_length=250,
-        pattern=r"^[A-Zz-a0-9_,. ]+$"
+        pattern=r"^[A-Za-z0-9_,. ]+$"
     )
 
 
@@ -26,8 +26,8 @@ class GroupRead(GroupBase):
     created_by_id: int
     created_at: datetime
     boards: List["BoardRead"] = []
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
+
 
 
 class GroupUpdate(BaseModel):

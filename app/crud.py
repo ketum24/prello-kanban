@@ -1,8 +1,8 @@
 from sqlalchemy.orm import Session
 from sqlalchemy import select, delete
-from models import User, Group, Member, Board, Task
-from schemas import user, group, member, board, task
-from core import security
+from app.models import User, Group, Member, Board, Task
+from app.schemas import user, group, member, board, task
+from app.core import security
 
 
 '''
@@ -13,6 +13,7 @@ USER CRUD FUNCTIONS
 async def create_user(db: Session, user_data: user.UserCreate):
     new_user = User(
         username=user_data.username,
+        email=user_data.email,
         hashed_password=security.pw_hasher(user_data.password)
     )
     db.add(new_user)

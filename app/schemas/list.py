@@ -1,7 +1,7 @@
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, ConfigDict
 from datetime import datetime
 from typing import Optional, List
-from task import TaskRead   
+from app.schemas.task import TaskRead   
 
 class ListBase(BaseModel):
     title: str = Field(
@@ -20,8 +20,8 @@ class ListCreate(ListBase):
 class ListRead(ListBase):
     created_at: datetime
     tasks: List["TaskRead"] = []
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
+
 
 class ListUpdate(BaseModel):
     title: Optional[str] = Field(

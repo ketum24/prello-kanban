@@ -3,9 +3,9 @@ from sqlalchemy.ext.asyncio import create_async_engine, async_sessionmaker, Asyn
 from pathlib import Path
 from dotenv import load_dotenv
 import os
-from models import Base
+from app.models import Base
 
-env_path= Path('..') / '.env'
+env_path= Path(__file__).resolve().parent.parent.parent / '.env'
 load_dotenv(dotenv_path=env_path)
 SQL_DATABASE_URL = os.getenv('DATABASE_URL')
 

@@ -14,7 +14,7 @@ class User(Base):
     email: Mapped[str] = mapped_column()
     hashed_password: Mapped[str] = mapped_column() 
     created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
-    memberships : Mapped[List["Members"]] = relationship(back_populates="user")
+    memberships : Mapped[List["Member"]] = relationship(back_populates="user")
 
 class Group(Base):
     __tablename__ = "group_info"

@@ -1,7 +1,7 @@
 from pydantic import BaseModel, Field
 from datetime import datetime
 from typing import Optional, List
-from list import ListRead
+from app.schemas.list import ListRead
 
 
 class BoardBase(BaseModel):

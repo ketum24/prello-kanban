@@ -1,8 +1,8 @@
-from pydantic import BaseModel, Field, EmailStr
+from pydantic import BaseModel, Field, EmailStr, ConfigDict
 from datetime import datetime
 from typing import Optional, List
-from group import GroupRead
-from task import TaskRead
+from app.schemas.group import GroupRead
+from app.schemas.task import TaskRead
 
 
 class UserBase(BaseModel):
@@ -27,10 +27,11 @@ class UserCreate(UserBase):
 
 class UserRead(UserBase):
     id: int
-    group: List["GroupRead"]
-    task: List["TaskRead"]
-    class Config:
-        from_attributes = True
+    group: Optional[List["GroupRead"]] = None
+    task: Optional[List["TaskRead"]] = None
+    '''class Config:
+        from_attributes = True'''
+    model_config = ConfigDict(from_attributes=True)
 
 
 class UserUpdate(BaseModel):

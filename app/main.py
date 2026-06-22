@@ -1,7 +1,7 @@
 from fastapi import FastAPI
-from contexlib import asynccontextmanager
-from core import db
-from api.routes import users
+from contextlib import asynccontextmanager
+from app.core import db
+from app.api.routes import users
 
 
 @asynccontextmanager
