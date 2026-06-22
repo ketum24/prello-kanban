@@ -3,6 +3,8 @@ from sqlalchemy.orm import Session
 from app.schemas.user import UserRead, UserCreate
 from app.core.db import get_db
 from app import crud
+from app.models import User
+from app.api.deps import get_current_user
 
 
 router = APIRouter()
@@ -20,3 +22,7 @@ async def create_user(user_data: UserCreate, db: Session = Depends(get_db)):
 
     return await crud.create_user(db, user_data)
 
+
+@router.get('/me', response_model=UserRead)
+async def get_user_me(current_user: User = Depends(get_current_user)):
+    return current_user
