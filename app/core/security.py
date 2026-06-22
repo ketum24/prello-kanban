@@ -4,8 +4,9 @@ from dotenv import load_dotenv
 from pathlib import Path
 from datetime import datetime, timezone, timedelta
 import jwt
+from fastapi.security import OAuth2PasswordBearer, OAuth2PasswordRequestForm
 
-
+oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/login")
 
 password_hash = PasswordHash.recommended()
 
