@@ -21,6 +21,7 @@ class Group(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     name: Mapped[str] = mapped_column(String(30))
     description: Mapped[str] = mapped_column(String(250))
+    members: Mapped[List["Member"]] = relationship(back_populates="group", cascade="all, delete-orphan")
     boards: Mapped[List["Board"]] = relationship(back_populates="group")
     created_by_id: Mapped[int] = mapped_column(ForeignKey("user_account.id"))
     created_at: Mapped[datetime] = mapped_column(DateTime, default=lambda: datetime.now(timezone.utc))
@@ -29,12 +30,12 @@ class Group(Base):
 
 class Member(Base):
     __tablename__ = "member_list"
-    group_id: Mapped[int] = mapped_column(ForeignKey("group_info.id"), primary_key=True)
+    group_id: Mapped[int] = mapped_column(ForeignKey("group_info.id", ondelete="CASCADE"), primary_key=True)
     user_id: Mapped[int] = mapped_column(ForeignKey("user_account.id"), primary_key=True)
     role: Mapped[str] = mapped_column(String(30))
     joined_at: Mapped[datetime] = mapped_column(DateTime, default=lambda: datetime.now(timezone.utc))
     user: Mapped["User"] = relationship(back_populates="memberships")
-    group: Mapped["Group"] = relationship()
+    group: Mapped["Group"] = relationship(back_populates="members")
 
 
 
