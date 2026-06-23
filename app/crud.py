@@ -1,5 +1,6 @@
-from sqlalchemy.orm import Session
+from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select, delete
+from sqlalchemy.orm import selectinload
 from app.models import User, Group, Member, Board, Task
 from app.schemas import user, group, member, board, task
 from app.core import security
@@ -10,7 +11,7 @@ from app.core import security
 USER CRUD FUNCTIONS
 
 '''
-async def create_user(db: Session, user_data: user.UserCreate):
+async def create_user(db: AsyncSession, user_data: user.UserCreate):
     new_user = User(
         username=user_data.username,
         email=user_data.email,
@@ -22,25 +23,25 @@ async def create_user(db: Session, user_data: user.UserCreate):
     return new_user
 
 
-async def get_user_by_id(db: Session, user_id:int):
+async def get_user_by_id(db: AsyncSession, user_id:int):
     stmt = select(User).where(User.id == user_id)
     result = await db.execute(stmt)
     return result.scalars().first()
 
 
-async def get_user_by_username(db: Session, username: str):
+async def get_user_by_username(db: AsyncSession, username: str):
     stmt = select(User).where(User.username == username)
     result = await db.execute(stmt)
     return result.scalars().first()
 
 
-async def get_user_by_email(db: Session, email: str):
+async def get_user_by_email(db: AsyncSession, email: str):
     stmt = select(User).where(User.email == email)
     result = await db.execute(stmt)
     return result.scalars().first()
 
 
-async def update_current_user(db: Session, current_user: User, user_update: user.UserUpdate):
+async def update_current_user(db: AsyncSession, current_user: User, user_update: user.UserUpdate):
     update_data = user_update.model_dump(exclude_unset=True)
 
     for field, value in update_data.items():
@@ -54,7 +55,7 @@ async def update_current_user(db: Session, current_user: User, user_update: user
     return current_user
 
 
-async def delete_current_user(db: Session, current_user: User):
+async def delete_current_user(db: AsyncSession, current_user: User):
     stmt = delete(User).where(User.id == current_user.id)
     result = await db.execute(stmt)
     return None
@@ -65,30 +66,39 @@ async def delete_current_user(db: Session, current_user: User):
 GROUP CRUD FUNCTIONS
 
 '''
-async def create_group(db: Session, group_data: group.GroupCreate):
+async def create_group(db: AsyncSession, group_data: group.GroupCreate, creator_id: int):
     new_group = Group(
         name=group_data.name,
-        description=group_data.description
+        description=group_data.description,
+        created_by_id=creator_id
     )
     db.add(new_group)
     await db.commit()
-    await db.refresh(new_group)
-    return new_group
-
-
-async def get_group_by_id(db: Session, group_id: int):
-    stmt = select(Group).where(Group.id == group_id)
+    # Re-fetch with boards eagerly loaded so GroupRead serialization works
+    stmt = select(Group).where(Group.id == new_group.id).options(selectinload(Group.boards))
     result = await db.execute(stmt)
     return result.scalars().first()
 
 
-async def get_groups_by_creator_id(db: Session, creator_id: int)
+async def get_group_by_name(db: AsyncSession, name: str):
+    stmt = select(Group).where(Group.name == name)
+    result = await db.execute(stmt)
+    return result.scalars().first()
+
+
+async def get_group_by_id(db: AsyncSession, group_id: int):
+    stmt = select(Group).where(Group.id == group_id).options(selectinload(Group.boards))
+    result = await db.execute(stmt)
+    return result.scalars().first()
+
+
+async def get_groups_by_creator_id(db: AsyncSession, creator_id: int):
     stmt = select(Group).where(Group.created_by_id == creator_id)
     result = await db.execute(stmt)
     return result.scalars().all()
 
 
-async def update_group(db: Session, the_group: Group, group_update: group.GroupUpdate):
+async def update_group(db: AsyncSession, the_group: Group, group_update: group.GroupUpdate):
     update_data = group_update.model_dump(exclude_unset=True)
 
     for field, value in update_data.items():
@@ -96,11 +106,12 @@ async def update_group(db: Session, the_group: Group, group_update: group.GroupU
 
     await db.commit()
     await db.refresh(the_group)
-    return group
+    return the_group
 
 
-async def delete_group(db: Session, delete_group: Group):
+async def delete_group(db: AsyncSession, delete_group: Group):
     stmt = delete(Group).where(Group.id == delete_group.id)
     result = await db.execute(stmt)
     return None
+
 

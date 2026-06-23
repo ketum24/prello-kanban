@@ -1,7 +1,7 @@
 from fastapi import FastAPI
 from contextlib import asynccontextmanager
 from app.core import db
-from app.api.routes import users, auth
+from app.api.routes import users, auth, groups
 from app.core.db import init_models
 
 @asynccontextmanager
@@ -23,6 +23,11 @@ app.include_router(
     tags=["Authentication"]
 )
 
+app.include_router(
+    groups.router,
+    prefix="/groups",
+    tags=["Group Management"]
+)
 
 
 

@@ -13,7 +13,7 @@ class GroupBase(BaseModel):
     description: str = Field(
         ...,
         max_length=250,
-        pattern=r"^[A-Za-z0-9_,. ]+$"
+        pattern=r"^[A-Za-z0-9_,.\-& ]+$"
     )
 
 
@@ -36,8 +36,8 @@ class GroupUpdate(BaseModel):
         max_length=30,
         pattern=r"^[A-Za-z0-9_ ]+$"
     )
-    description: str = Field(
+    description: Optional[str] = Field(
         default=None,
         max_length=250,
-        pattern=r"^[A-Za-z0-9_,. ]+$"
+        pattern=r"^[A-Za-z0-9_,.\-& ]+$"
     )
