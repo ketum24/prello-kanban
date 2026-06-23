@@ -26,3 +26,22 @@ async def create_group(
         )
 
     return await crud.create_group(db, group_data, creator_id=current_user.id)
+
+
+@router.get('/{group_id}', response_model=GroupRead)
+async def get_group(
+    group_id: int,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    group_found = await crud.get_group_by_id(db, group_id)
+
+    if not group_found:
+        raise HTTPException(
+            status_code=404,
+            detail="Group not found"
+        )
+
+    return group_found
+
+
