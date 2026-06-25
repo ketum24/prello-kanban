@@ -133,7 +133,7 @@ async def get_member(db: AsyncSession, group_id: int, user_id: int):
 # returning names of the members instead of ids might be better design choice
 
 
-# write update member function, especially important for changing roles of members
+# write update member function, especially important for changing roles of members!!!
 
 async def remove_member(db: AsyncSession, member_data: Member):
     stmt = delete(Member).where(Member.group_id == member_data.group_id, Member.user_id == member_data.user_id)
