@@ -1,37 +1,69 @@
 import pytest
 from sqlalchemy.ext.asyncio import create_async_engine, AsyncSession
 from sqlalchemy.orm import sessionmaker
-from httpx import AsyncClient, ASGITransport
+from httpx import AsyncClient, ASGITransport # HTTP requests
 
 from app.main import app
 from app.core.db import Base, get_db 
+from app.models import User
+from app.core.security import pw_hasher
 
 DATABASE_URL = "sqlite+aiosqlite:///:memory:"
 
-engine = create_async_engine(DATABASE_URL, connect_args={"check_same_thread": False})
-TestingSessionLocal = sessionmaker(engine, class_=AsyncSession, expire_on_commit=False)
+engine = create_async_engine(DATABASE_URL, connect_args={"check_same_thread": False}) # to create db and interact with it
+TestingSessionLocal = sessionmaker(engine, class_=AsyncSession, expire_on_commit=False) # async sessions for clients
 
-@pytest.fixture(scope="function", autouse=True)
+@pytest.fixture(scope="function", autouse=True) # automatically runs before each test, no need to call.
 async def setup_database():
-    async with engine.begin() as conn:
-        await conn.run_sync(Base.metadata.create_all)
+    async with engine.begin() as conn: # run the engine
+        await conn.run_sync(Base.metadata.create_all) # create empty tables 
     yield
     async with engine.begin() as conn:
-        await conn.run_sync(Base.metadata.drop_all)
+        await conn.run_sync(Base.metadata.drop_all) # when the test is done drop the tables and clear db
 
-@pytest.fixture(scope="function")
+
+@pytest.fixture(scope="function") # needs to be called as argument to run. like some sort of dependency.
 async def db_session():
-    async with TestingSessionLocal() as session:
+    async with TestingSessionLocal() as session: # calling our session
         yield session
 
+
 @pytest.fixture(scope="function")
-async def client(db_session):
-    async def _override_get_db():
+async def client(db_session): 
+    async def _override_get_db(): # yields db_session for the client
         try:
             yield db_session
         finally:
             pass
-    app.dependency_overrides[get_db] = _override_get_db
-    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as ac:
+    app.dependency_overrides[get_db] = _override_get_db # overrides the dependency in our main app code.
+    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as ac: # Enables HTTP requests/methods.
         yield ac
     app.dependency_overrides.clear()
+
+# --- YENİ EKLENEN FIXTURE'LAR ---
+
+# CREATING TEST USER ACCOUNT 
+@pytest.fixture(scope="function")
+async def registered_user(db_session):
+    """Veritabanında doğrudan test kullanıcısı oluşturur."""
+    user = User(
+        username="testuser",
+        email="testuser@prello.com",
+        hashed_password=pw_hasher("securepass123")
+    )
+    db_session.add(user)
+    await db_session.commit()
+    await db_session.refresh(user)
+    return user
+
+# AUTHENTICATING TEST USER
+@pytest.fixture(scope="function")
+async def auth_client(client, registered_user):
+    """Sisteme giriş yapmış ve token'ı hazır HTTP istemcisi döner."""
+    login_payload = {"username": "testuser", "password": "securepass123"}
+    login_resp = await client.post("/auth/login", data=login_payload)
+    token = login_resp.json()["access_token"]
+    
+    # İstemcinin tüm isteklerine varsayılan olarak Authorization başlığı ekliyoruz
+    client.headers.update({"Authorization": f"Bearer {token}"})
+    return client

@@ -1,24 +1,11 @@
 import pytest
-from app.models import User
-from app.core.security import pw_hasher
-
-@pytest.fixture
-async def test_user(db_session):
-    user = User(
-        username="testuser",
-        email="testuser@email.com",
-        hashed_password=pw_hasher("secretpassword")
-    )
-    db_session.add(user)
-    await db_session.commit()
-    await db_session.refresh(user)
-    return user
 
 @pytest.mark.asyncio
-async def test_login_success(client, test_user):
+async def test_login_success(client, registered_user):
+    # conftest içindeki registered_user fixture'ını kullandık
     login_data = {
         'username': "testuser",
-        'password': "secretpassword"
+        'password': "securepass123"
     }
 
     response = await client.post("/auth/login", data=login_data)
