@@ -2,6 +2,7 @@ from pydantic import BaseModel, Field, ConfigDict
 from datetime import datetime
 from typing import Optional, List
 from app.schemas.board import BoardRead
+from app.schemas.member import MemberRead
 
 
 class GroupBase(BaseModel):
@@ -25,6 +26,7 @@ class GroupRead(GroupBase):
     id: int
     created_by_id: int
     created_at: datetime
+    members: List["MemberRead"] = []
     boards: List["BoardRead"] = []
     model_config = ConfigDict(from_attributes=True)
 
