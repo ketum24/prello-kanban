@@ -6,11 +6,7 @@ from app.schemas import user, group, member, board, task
 from app.core import security
 
 
-'''
-
-USER CRUD FUNCTIONS
-
-'''
+# USER CRUD FUNCTIONS
 async def create_user(db: AsyncSession, user_data: user.UserCreate):
     new_user = User(
         username=user_data.username,
@@ -61,11 +57,8 @@ async def delete_current_user(db: AsyncSession, current_user: User):
     return None
 
 
-'''
 
-GROUP CRUD FUNCTIONS
-
-'''
+#GROUP CRUD FUNCTIONS
 async def create_group(db: AsyncSession, group_data: group.GroupCreate, creator_id: int):
     new_group = Group(
         name=group_data.name,
@@ -74,6 +67,7 @@ async def create_group(db: AsyncSession, group_data: group.GroupCreate, creator_
     )
     db.add(new_group)
     await db.commit()
+    await db.refresh(new_group)
     # Re-fetch with boards eagerly loaded so GroupRead serialization works
     stmt = select(Group).where(Group.id == new_group.id).options(selectinload(Group.boards))
     result = await db.execute(stmt)
@@ -98,20 +92,51 @@ async def get_groups_by_creator_id(db: AsyncSession, creator_id: int):
     return result.scalars().all()
 
 
-async def update_group(db: AsyncSession, the_group: Group, group_update: group.GroupUpdate):
+async def update_group(db: AsyncSession, target_group: Group, group_update: group.GroupUpdate):
     update_data = group_update.model_dump(exclude_unset=True)
 
     for field, value in update_data.items():
-        setattr(the_group, field, value)
+        setattr(target_group, field, value)
 
     await db.commit()
-    await db.refresh(the_group)
-    return the_group
+    await db.refresh(target_group)
+    return target_group
 
 
-async def delete_group(db: AsyncSession, delete_group: Group):
-    stmt = delete(Group).where(Group.id == delete_group.id)
-    result = await db.execute(stmt)
+async def delete_group(db: AsyncSession, group_to_delete: Group):
+    stmt = delete(Group).where(Group.id == group_to_delete.id)
+    await db.execute(stmt)
+    await db.commit()
     return None
+
+'''
+# MEMBER CRUD FUNTIONS
+async def add_member(db: AsyncSession, member_data: member.MemberCreate):
+    new_member = Member(
+        group_id = member_data.group_id,
+        user_id = member_data.user_id,
+        role = member_data.role
+    )
+
+    db.add(new_member)
+    await db.commit()
+    await db.refresh(new_member)
+
+    return new_member
+
+
+async def get_member(db: AsyncSession, group_id: int, user_id: int):
+    stmt = select(Member).where(Member.group_id == group_id, Member.user_id == user_id)
+    result = await db.execute(stmt)
+    return result
+
+# returning names of the members instead of ids might be better design choice
+
+async def remove_member(db: AsyncSession, member_data: Member):
+    stmt = delete(Member).where(Member.group_id == member_data.group_id, Member.user_id == member_data.user_id)
+    await db.execute(stmt)
+    await db.commit()
+    return None
+'''
 
 
