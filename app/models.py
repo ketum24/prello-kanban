@@ -27,6 +27,16 @@ class Group(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime, default=lambda: datetime.now(timezone.utc))
 
 
+class GroupInvite(Base):
+    __tablename__ = "group_invite"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    group_id: Mapped[int] = mapped_column(ForeignKey("group_info.id"))
+    code: Mapped[str] = mapped_column(unique=True) # random url code
+    created_by: Mapped[int] = mapped_column(ForeignKey("user_account.id"))
+    uses: Mapped[int] = mapped_column(nullable=True) # max uses, null means infinite
+    expires_at: Mapped[datetime] = mapped_column(DateTime, nullable=True) # null means no time limit
+    is_active: Mapped[bool] = mapped_column(default=True)
+
 
 class Member(Base):
     __tablename__ = "member_list"
