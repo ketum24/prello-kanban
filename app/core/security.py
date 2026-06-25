@@ -5,6 +5,7 @@ from pathlib import Path
 from datetime import datetime, timezone, timedelta
 import jwt
 from fastapi.security import OAuth2PasswordBearer, OAuth2PasswordRequestForm
+import secrets
 
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/auth/login")
 
@@ -30,3 +31,9 @@ def create_token(payload_data: dict):
 
     token = jwt.encode(to_encode, SECRET_KEY, algorithm=ALGORITHM) 
     return token
+
+
+def generate_url_code():
+    url_code = secrets.token_urlsafe(16)
+    return url_code
+
