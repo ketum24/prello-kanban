@@ -1,15 +1,17 @@
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.ext.asyncio import AsyncSession
-from app.models import User
+from app.models import User, GroupInvite
 from app.schemas.group import GroupCreate, GroupRead, GroupUpdate
 from app.core.db import get_db
 from app.api.deps import get_current_user
 from app import crud
+from app.core.security import generate_url_code
+from app.schemas.member import MemberCreate, GroupRole
 
 
 router = APIRouter()
 
-
+# create group
 @router.post('', response_model=GroupRead, status_code=status.HTTP_201_CREATED)
 async def create_group(
     group_data: GroupCreate,
@@ -25,23 +27,91 @@ async def create_group(
             detail="Group names must be different to each other.",
         )
 
-    return await crud.create_group(db, group_data, creator_id=current_user.id)
+    new_group = await crud.create_group(db, group_data, creator_id=current_user.id) 
+
+    # initialize membership
+    member_data = MemberCreate(
+        group_id=new_group.id,
+        user_id=current_user.id,
+        role=GroupRole.ADMIN
+    )
+
+    new_member = await crud.add_member(db, member_data=member_data) # lazy loading fix.
+    await db.refresh(new_group, attribute_names=["members", "boards"])
+    return new_group
 
 
+# get group
 @router.get('/{group_id}', response_model=GroupRead)
 async def get_group(
     group_id: int,
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    group_found = await crud.get_group_by_id(db, group_id)
+    target_group = await crud.get_group_by_id(db, group_id)
 
-    if not group_found:
+    if not target_group:
         raise HTTPException(
             status_code=404,
             detail="Group not found"
         )
 
-    return group_found
+    await db.refresh(target_group, attribute_names=["members", "boards"])
+    return target_group
+
+
+# write group update and delete endpoints!
+
+
+
+
+
+# INVITE LINK
+
+# create unique invite links as group admins
+@router.post('/{group_id}/invites', status_code=status.HTTP_201_CREATED)
+async def create_invite_link(
+    group_id: int,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user)
+):
+    admin = await crud.get_member(db, group_id, current_user.id)
+
+    if not admin:
+        raise HTTPException(
+            status_code=404,
+            detail="Member not found in this group."
+        )
+
+    if admin.role != GroupRole.ADMIN:
+        raise HTTPException(
+            status_code=403, 
+            detail="Only group admins can generate invite link."
+        )
+
+    url_code = generate_url_code()
+
+    stmt = select(GroupInvite).where(GroupInvite.code == url_code)
+    result = await db.execute(stmt)
+    existing_invite = result.scalars().first()
+
+    if existing_invite is None:
+        new_invite = GroupInvite(
+            group_id=group_id,
+            code=url_code,
+            created_by=current_user.id
+        )
+
+        db.add(new_invite)
+        await db.commit()
+        await db.refresh(new_invite)
+
+        return f"https://prello.com/invite/{url_code}"
+
+
+
+    
+    
+
 
 
