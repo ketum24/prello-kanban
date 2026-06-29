@@ -128,7 +128,7 @@ async def add_member(db: AsyncSession, member_data: member.MemberCreate):
 async def get_member(db: AsyncSession, group_id: int, user_id: int):
     stmt = select(Member).where(Member.group_id == group_id, Member.user_id == user_id)
     result = await db.execute(stmt)
-    return result
+    return result.scalars().first()
 
 # returning names of the members instead of ids might be better design choice
 
