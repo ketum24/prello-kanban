@@ -5,7 +5,7 @@ from httpx import AsyncClient, ASGITransport # HTTP requests
 
 from app.main import app
 from app.core.db import Base, get_db 
-from app.models import User
+from app.models import User, Group, Member
 from app.core.security import pw_hasher
 
 DATABASE_URL = "sqlite+aiosqlite:///:memory:"
@@ -67,3 +67,31 @@ async def auth_client(client, registered_user):
     # İstemcinin tüm isteklerine varsayılan olarak Authorization başlığı ekliyoruz
     client.headers.update({"Authorization": f"Bearer {token}"})
     return client
+
+
+# CREATING TEST GROUP
+@pytest.fixture(scope="function")
+async def mock_group(registered_user, db_session):
+    group = Group(
+        name = "Mock Group",
+        description = "For testing purposes only.",
+        created_by_id = "testuser"
+    )
+    db_session.add(group)
+    await db_session.commit()
+    await db_session.refresh(group)
+    return group
+
+
+# FAKE MEMBERSHIP
+@pytest.fixture(scope="function")
+async def add_test_admin(mock_group, registered_user, db_session):
+    member = Member(
+        group_id = mock_group.id,
+        user_id = registered_user.id,
+        role = "admin"
+    )
+    db_session.add(member)
+    await db_session.commit()
+    await db_session.refresh(member)
+    return member
