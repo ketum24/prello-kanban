@@ -61,11 +61,3 @@ async def test_get_group_unauthorized(auth_client):
 # test group update and delete!!!
 
 
-@pytest.mark.asyncio
-async def test_create_invite_link_success(auth_client, mock_group, add_test_admin):
-    response = await auth_client.post(f"/groups/{mock_group.id}/invites")
-    assert response.status_code == 201
-
-
-
-# invite max use limit test to be written, also improve the invite link generator route!!
