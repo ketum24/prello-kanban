@@ -5,8 +5,8 @@ from httpx import AsyncClient, ASGITransport # HTTP requests
 
 from app.main import app
 from app.core.db import Base, get_db 
-from app.models import User, Group, Member
-from app.core.security import pw_hasher
+from app.models import User, Group, Member, GroupInvite
+from app.core.security import pw_hasher, generate_url_code
 
 DATABASE_URL = "sqlite+aiosqlite:///:memory:"
 
@@ -95,3 +95,45 @@ async def add_test_admin(mock_group, registered_user, db_session):
     await db_session.commit()
     await db_session.refresh(member)
     return member
+
+
+# Mock Invite
+@pytest.fixture(scope="function")
+async def mock_code():
+    code = generate_url_code()
+    return code 
+
+
+@pytest.fixture(scope="function")
+async def mock_invite(mock_group, add_test_admin, mock_code, db_session):
+    invite = GroupInvite(
+        code = mock_code,
+        group_id = mock_group.id,
+        created_by = add_test_admin.user_id
+    )
+
+    db_session.add(invite)
+    await db_session.commit()
+    await db_session.refresh(invite)
+    return invite
+
+
+@pytest.fixture(scope="function")
+async def auth_client_2(client, db_session):
+    # create testuser_2
+    user = User(
+        username="testuser_2",
+        email="testuser_2@prello.com",
+        hashed_password=pw_hasher("securepass123")
+    )
+    db_session.add(user)
+    await db_session.commit()
+    await db_session.refresh(user)
+
+    # authenticate testuser_2
+    login_payload = {"username": "testuser_2", "password": "securepass123"}
+    login_resp = await client.post("/auth/login", data=login_payload)
+    token = login_resp.json()["access_token"]
+    
+    client.headers.update({"Authorization": f"Bearer {token}"})
+    return client
