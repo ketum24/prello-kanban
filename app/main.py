@@ -1,7 +1,7 @@
 from fastapi import FastAPI
 from contextlib import asynccontextmanager
 from app.core import db
-from app.api.routes import users, auth, groups, invites, boards
+from app.api.routes import users, auth, groups, invites, boards, lists, tasks
 from app.core.db import init_models
 
 @asynccontextmanager
@@ -34,8 +34,18 @@ app.include_router(
     tags = ["Invite Etkileşim"]
 )
 
-
 app.include_router(
     boards.router,
     tags=["Board Management"]
 )
+
+app.include_router(
+    lists.router,
+    tags=["List Management"]
+)
+
+app.include_router(
+    tasks.router,
+    tags=["Task Management"]
+)
+
