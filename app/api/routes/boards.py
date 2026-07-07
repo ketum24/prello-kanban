@@ -42,3 +42,28 @@ async def create_board(
 
     return await crud.create_board(db, board_data)
 
+
+@router.get('/groups/{group_id}/boards/{board_id}', response_model=BoardRead)
+async def get_board(
+    group_id: int,
+    board_id: int,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user)
+):
+    member = await crud.get_member(db, group_id=group_id, user_id=current_user.id)
+    if not member:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="User is not a member of this group."
+        )
+
+    board_found = await crud.get_board(db, board_id=board_id)
+    if not board_found or board_found.group_id != group_id:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Board not found in this group."
+        )
+
+    return board_found
+
+

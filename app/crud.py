@@ -1,9 +1,10 @@
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select, delete
 from sqlalchemy.orm import selectinload
-from app.models import User, Group, Member, Board, Task
-from app.schemas import user, group, member, board, task
+from app.models import User, Group, Member, Board, Task, List
+from app.schemas import user, group, member, board, task, list as list_schema
 from app.core import security
+
 
 
 # USER CRUD FUNCTIONS
@@ -161,7 +162,9 @@ async def create_board(db: AsyncSession, board_data: board.BoardCreate):
 
 
 async def get_board(db: AsyncSession, board_id: int):
-    stmt = select(Board).where(Board.id == board_id)
+    stmt = select(Board).where(Board.id == board_id).options(
+        selectinload(Board.lists).selectinload(List.tasks)
+    )
     result = await db.execute(stmt)
     return result.scalars().first()
 
@@ -170,3 +173,63 @@ async def get_boards_by_group_id(db: AsyncSession, group_id: int):
     stmt = select(Board).where(Board.group_id == group_id)
     result = await db.execute(stmt)
     return result.scalars().all()
+
+
+# LIST CRUD FUNC
+
+async def create_list(db: AsyncSession, list_data: list_schema.ListCreate):
+    new_list = List(
+        title=list_data.title,
+        board_id=list_data.board_id,
+        position=list_data.position
+    )
+    db.add(new_list)
+    await db.commit()
+    await db.refresh(new_list)
+    
+    # Reload with tasks
+    stmt = select(List).where(List.id == new_list.id).options(selectinload(List.tasks))
+    result = await db.execute(stmt)
+    return result.scalars().first()
+
+
+async def get_list_by_id(db: AsyncSession, list_id: int):
+    stmt = select(List).where(List.id == list_id).options(selectinload(List.tasks))
+    result = await db.execute(stmt)
+    return result.scalars().first()
+
+
+async def get_lists_by_board_id(db: AsyncSession, board_id: int):
+    stmt = select(List).where(List.board_id == board_id).options(selectinload(List.tasks))
+    result = await db.execute(stmt)
+    return result.scalars().all()
+
+
+# TASK CRUD FUNC
+
+async def create_task(db: AsyncSession, task_data: task.TaskCreate):
+    new_task = Task(
+        title=task_data.title,
+        description=task_data.description,
+        list_id=task_data.list_id,
+        position=task_data.position,
+        assigned_to_id=task_data.assigned_to_id,
+        created_by=task_data.created_by_id,
+        due_date=task_data.due_date
+    )
+    db.add(new_task)
+    await db.commit()
+    await db.refresh(new_task)
+    return new_task
+
+
+async def get_task_by_id(db: AsyncSession, task_id: int):
+    stmt = select(Task).where(Task.id == task_id)
+    result = await db.execute(stmt)
+    return result.scalars().first()
+
+
+async def get_tasks_by_list_id(db: AsyncSession, list_id: int):
+    stmt = select(Task).where(Task.list_id == list_id)
+    result = await db.execute(stmt)
+    return result.scalars().all()
