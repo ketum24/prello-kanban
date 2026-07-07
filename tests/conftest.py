@@ -137,3 +137,6 @@ async def auth_client_2(client, db_session):
     
     client.headers.update({"Authorization": f"Bearer {token}"})
     return client
+
+
+# MOCK BOARD, MOCK LIST
