@@ -1,4 +1,5 @@
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, ConfigDict, field_validator, model_validator
+
 from datetime import datetime
 from typing import Optional, List
 
@@ -29,6 +30,18 @@ class TaskCreate(TaskBase):
 class TaskRead(TaskCreate):
     id: int
     completed_at: Optional[datetime] = None
+    model_config = ConfigDict(from_attributes=True)
+
+    @model_validator(mode='before')
+    @classmethod
+    def map_created_by(cls, data: any) -> any:
+        if hasattr(data, 'created_by') and not hasattr(data, 'created_by_id'):
+            # When loaded from ORM
+            setattr(data, 'created_by_id', data.created_by)
+        elif isinstance(data, dict) and 'created_by' in data and 'created_by_id' not in data:
+            data['created_by_id'] = data['created_by']
+        return data
+
 
 
 class TaskUpdate(BaseModel):
