@@ -142,3 +142,31 @@ async def remove_member(db: AsyncSession, member_data: Member):
     return None
 
 
+# BOARD CRUD FUNC
+
+async def create_board(db: AsyncSession, board_data: board.BoardCreate):
+    new_board = Board(
+        title=board_data.title,
+        group_id=board_data.group_id
+    )
+
+    db.add(new_board)
+    await db.commit()
+    await db.refresh(new_board)
+
+    stmt = select(Board).where(Board.id == new_board.id).options(selectinload(Board.group), selectinload(Board.lists))
+    result = await db.execute(stmt)
+    return result.scalars().first()
+
+
+
+async def get_board(db: AsyncSession, board_id: int):
+    stmt = select(Board).where(Board.id == board_id)
+    result = await db.execute(stmt)
+    return result.scalars().first()
+
+
+async def get_boards_by_group_id(db: AsyncSession, group_id: int):
+    stmt = select(Board).where(Board.group_id == group_id)
+    result = await db.execute(stmt)
+    return result.scalars().all()

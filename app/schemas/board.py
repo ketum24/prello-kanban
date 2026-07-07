@@ -13,12 +13,12 @@ class BoardBase(BaseModel):
 
 
 class BoardCreate(BoardBase):
+    group_id: int
     pass
 
 
 class BoardRead(BoardBase):
     id: int
-    group_id: int
     created_at: datetime
     lists: List["ListRead"] = []
 
