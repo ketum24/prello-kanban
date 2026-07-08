@@ -232,4 +232,22 @@ async def get_task_by_id(db: AsyncSession, task_id: int):
 async def get_tasks_by_list_id(db: AsyncSession, list_id: int):
     stmt = select(Task).where(Task.list_id == list_id)
     result = await db.execute(stmt)
-    return result.scalars().all()
+    return result.scalars().all()
+
+
+async def update_task(db: AsyncSession, task_data: task.TaskUpdate, task_id: int):
+    task = await get_task_by_id(db, task_id)
+    if not task:
+        return None
+
+    update_data = task_data.model_dump(exclude_unset=True)
+
+    for field, value in update_data.items():
+        setattr(task, field, value)
+
+    await db.commit()
+    await db.refresh(task)
+
+    return task
+    
+# update task func, endpoint, test, frontend react geç, deploy et.
