@@ -61,3 +61,29 @@ async def test_get_task_success(mock_group, mock_list, add_test_admin, auth_clie
     get_resp = await auth_client.get(f"/lists/{mock_list.id}/tasks/{task_id}")
     assert get_resp.status_code == 200
     assert get_resp.json()["title"] == "Task to Get"
+
+
+@pytest.mark.asyncio 
+async def test_patch_task_success(mock_group, mock_list, add_test_admin, auth_client, registered_user):
+    task_data = {
+        "title": "Task to patch",
+        "description": "Another description",
+        "list_id": mock_list.id,
+        "position": 2,
+        "assigned_to_id": registered_user.id,
+        "created_by_id": registered_user.id,
+        "due_date": None
+    }
+    create_resp = await auth_client.post(f"/lists/{mock_list.id}/tasks", json=task_data)
+    assert create_resp.status_code == 201
+    task_id = create_resp.json()["id"]
+
+    new_data = {
+        "title": "New Title",
+        "description": "This description has been changed.",
+        "position": 619
+    }
+
+    response = await auth_client.patch(f"/lists/{mock_list.id}/tasks/{task_id}", json=new_data)
+    print(response.json())
+    assert response.status_code == 200

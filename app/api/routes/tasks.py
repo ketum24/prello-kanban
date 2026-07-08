@@ -1,7 +1,8 @@
 from fastapi import APIRouter, HTTPException, Depends, status
 from sqlalchemy.ext.asyncio import AsyncSession
 from app.models import User
-from app.schemas.task import TaskCreate, TaskRead
+from app.schemas.task import TaskCreate, TaskRead, TaskUpdate
+from app.schemas.member import GroupRole
 from app.core.db import get_db
 from app.api.deps import get_current_user
 from app import crud
@@ -89,3 +90,53 @@ async def get_task(
         )
 
     return tsk
+
+
+
+@router.patch('/lists/{list_id}/tasks/{task_id}', response_model=TaskRead)
+async def patch_task(
+    list_id: int,
+    task_id: int,
+    new_data: TaskUpdate,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user)
+):
+
+    lst = await crud.get_list_by_id(db, list_id=list_id)
+    if not lst:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="List not found."
+        )
+
+    board = await crud.get_board(db, board_id=lst.board_id)
+    if not board:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Board not found."
+        )
+
+    # Verify user permissions
+    member = await crud.get_member(db, group_id=board.group_id, user_id=current_user.id)
+    if not member:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Access denied."
+        )
+
+    if not (member.role == GroupRole.ADMIN or member.role == GroupRole.MEMBER):
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Unauthorized"
+        )
+
+    # Fetch task
+    tsk = await crud.get_task_by_id(db, task_id=task_id)
+    if not tsk or tsk.list_id != list_id:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Task not found in this list."
+        )
+
+    task_update = await crud.update_task(db, task_data=new_data, task_id=task_id)
+    return task_update
