@@ -14,3 +14,8 @@ wheels/
 
 *.db
 *.sqlite
+
+# Node / React
+node_modules/
+frontend/dist/
+frontend/.env.local
