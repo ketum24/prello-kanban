@@ -2,7 +2,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from contextlib import asynccontextmanager
 from app.core import db
-from app.api.routes import users, auth, groups, invites, boards, lists, tasks
+from app.api.routes import users, auth, groups, invites, boards, lists, tasks, members
 from app.core.db import init_models
 
 @asynccontextmanager
@@ -58,4 +58,7 @@ app.include_router(
     tags=["Task Management"]
 )
 
-
+app.include_router(
+    members.router,
+    tags=["Member Management"]
+)
