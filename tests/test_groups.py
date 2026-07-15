@@ -1,4 +1,6 @@
 import pytest
+from app.models import Member
+from app.schemas.member import GroupRole
 
 @pytest.mark.asyncio
 async def test_create_group_success(auth_client):
@@ -61,3 +63,16 @@ async def test_get_group_unauthorized(auth_client):
 # test group update and delete!!!
 
 
+@pytest.mark.asyncio
+async def test_get_member_groups_success(auth_client):
+    group_1 = {"name": "My Team", "description": "A team."}
+    response_1 = await auth_client.post("/groups", json=group_1)
+    assert response_1.status_code == 201
+
+    group_2 = {"name": "Marketing", "description": "Great team."}
+    response_2 = await auth_client.post("/groups", json=group_2)
+    assert response_2.status_code == 201
+
+    response_3 = await auth_client.get("/groups")
+    print(response_3.json())
+    assert response_3.status_code == 200
