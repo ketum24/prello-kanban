@@ -20,7 +20,7 @@ class ListCreate(ListBase):
 class ListRead(ListBase):
     id: int
     created_at: datetime
-    tasks: List["TaskRead"] = []
+    tasks: Optional[List["TaskRead"]] = []
     model_config = ConfigDict(from_attributes=True)
 
 
