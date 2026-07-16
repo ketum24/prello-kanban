@@ -1,6 +1,9 @@
 from fastapi import APIRouter, HTTPException, Depends, status
+from sqlalchemy import select
+from sqlalchemy.orm import selectinload
 from sqlalchemy.ext.asyncio import AsyncSession
-from app.models import User
+from typing import List as TypingList
+from app.models import User, List
 from app.schemas.list import ListCreate, ListRead
 from app.core.db import get_db
 from app.api.deps import get_current_user
@@ -39,6 +42,42 @@ async def create_list(
         )
 
     return await crud.create_list(db, list_data)
+
+
+@router.get('/boards/{board_id}/lists', response_model=TypingList[ListRead]) # TypingList, List model ...
+async def get_board_lists(
+    board_id: int,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user)
+):
+    # Verify board exists
+    board = await crud.get_board(db, board_id=board_id)
+    if not board:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Board not found."
+        )
+
+    # Verify user permissions
+    member = await crud.get_member(db, group_id=board.group_id, user_id=current_user.id)
+    if not member:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Access denied."
+        )
+
+    stmt = select(List).where(List.board_id == board_id).options(selectinload(List.tasks))
+    result = await db.execute(stmt)
+    lst_list = result.scalars().all()
+
+    # Fetch list
+    if not lst_list:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="No list found on this board."
+        )
+    
+    return lst_list
 
 
 @router.get('/boards/{board_id}/lists/{list_id}', response_model=ListRead)
