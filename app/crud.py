@@ -178,10 +178,15 @@ async def get_boards_by_group_id(db: AsyncSession, group_id: int):
 # LIST CRUD FUNC
 
 async def create_list(db: AsyncSession, list_data: list_schema.ListCreate):
+    stmt = select(func.max(List.position)).where(List.board_id == list_data.board_id)
+    result = await db.execute(stmt)
+    max_position = result.scalar()
+    next_position = (max_position + 1) if max_position is not None else 0
+
     new_list = List(
         title=list_data.title,
         board_id=list_data.board_id,
-        position=list_data.position
+        position=next_position
     )
     db.add(new_list)
     await db.commit()
