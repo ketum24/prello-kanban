@@ -1,5 +1,5 @@
 from fastapi import APIRouter, HTTPException, Depends, status
-from sqlalchemy import select
+from sqlalchemy import select, update
 from sqlalchemy.orm import selectinload
 from sqlalchemy.ext.asyncio import AsyncSession
 from typing import List as TypingList
@@ -8,6 +8,7 @@ from app.schemas.list import ListCreate, ListRead
 from app.core.db import get_db
 from app.api.deps import get_current_user
 from app import crud
+from app.schemas.reorder import ListReorderRequest
 
 router = APIRouter()
 
@@ -66,7 +67,7 @@ async def get_board_lists(
             detail="Access denied."
         )
 
-    stmt = select(List).where(List.board_id == board_id).options(selectinload(List.tasks))
+    stmt = select(List).where(List.board_id == board_id).options(selectinload(List.tasks)).order_by(List.position)
     result = await db.execute(stmt)
     lst_list = result.scalars().all()
 
@@ -112,3 +113,20 @@ async def get_list(
         )
 
     return lst
+
+
+@router.post("/boards/{board_id}/lists/reorder") #response_model=TypingList[ListRead])
+async def reorder_lists(board_id: int,
+                        payload: ListReorderRequest, 
+                        db: AsyncSession = Depends(get_db), 
+                        current_user: User = Depends(get_current_user)):
+    for index, list_id in enumerate(payload.list_ids):
+        stmt = (
+            update(List)
+            .where(List.id == list_id, List.board_id == payload.board_id)
+            .values(position=index)
+        )   
+        result = await db.execute(stmt)
+    
+    await db.commit()
+    return {"status": "success", "message": "Reorder was successfull!"}
