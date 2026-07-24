@@ -12,7 +12,7 @@ class User(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     username: Mapped[str] = mapped_column(String(30))
     email: Mapped[str] = mapped_column()
-    hashed_password: Mapped[str] = mapped_column() 
+    hashed_password: Mapped[str] = mapped_column()
     created_at: Mapped[datetime] = mapped_column(DateTime, default=lambda: datetime.now(timezone.utc))
     memberships : Mapped[List["Member"]] = relationship(back_populates="user")
 
@@ -57,7 +57,7 @@ class Board(Base):
     title: Mapped[str] = mapped_column(String(50))
     created_at: Mapped[datetime] = mapped_column(DateTime, default=lambda: datetime.now(timezone.utc))
     group: Mapped["Group"] = relationship(back_populates="boards")
-    lists: Mapped[List["List"]] = relationship(back_populates="board")
+    lists: Mapped[List["List"]] = relationship(back_populates="board", order_by="List.position")
 
 
 class List(Base):
@@ -68,7 +68,7 @@ class List(Base):
     position: Mapped[int] = mapped_column()
     created_at: Mapped[datetime] = mapped_column(DateTime, default=lambda: datetime.now(timezone.utc))
     board: Mapped["Board"] = relationship(back_populates="lists")
-    tasks: Mapped[List["Task"]] = relationship(back_populates="list")
+    tasks: Mapped[List["Task"]] = relationship(back_populates="list", order_by="Task.position")
 
 
 class Task(Base):
@@ -82,4 +82,4 @@ class Task(Base):
     created_by: Mapped[int] = mapped_column(ForeignKey("user_account.id"))
     due_date: Mapped[Optional[datetime]] = mapped_column(DateTime, default=None, nullable=True)
     completed_at: Mapped[Optional[datetime]] = mapped_column(DateTime, default=None, nullable=True)
-    list: Mapped["List"] = relationship(back_populates="tasks")
+    list: Mapped["List"] = relationship(back_populates="tasks")
