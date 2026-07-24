@@ -10,8 +10,6 @@ class ListBase(BaseModel):
         pattern=r"^[A-Za-z0-9, ]+$"
     )
     board_id: int
-    position: int = 0
-
 
 class ListCreate(ListBase):
     pass 
@@ -19,6 +17,7 @@ class ListCreate(ListBase):
 
 class ListRead(ListBase):
     id: int
+    position: int
     created_at: datetime
     tasks: Optional[List["TaskRead"]] = []
     model_config = ConfigDict(from_attributes=True)
@@ -31,4 +30,3 @@ class ListUpdate(BaseModel):
         max_length=30, 
         pattern=r"^[A-Za-z0-9, ]+$"
     )
-    position: Optional[int] 
