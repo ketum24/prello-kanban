@@ -1,17 +1,5 @@
 import pytest
 
-@pytest.fixture(scope="function")
-async def mock_board(mock_group, add_test_admin, db_session):
-    from app.models import Board
-    board = Board(
-        title="Mock Board",
-        group_id=mock_group.id
-    )
-    db_session.add(board)
-    await db_session.commit()
-    await db_session.refresh(board)
-    return board
-
 @pytest.mark.asyncio
 async def test_create_list_success(mock_group, mock_board, add_test_admin, auth_client):
     list_data = {

@@ -139,4 +139,16 @@ async def auth_client_2(client, db_session):
     return client
 
 
-# MOCK BOARD, MOCK LIST
+# MOCK BOARD, MOCK LIST, MOCK TEST
+
+@pytest.fixture(scope="function")
+async def mock_board(mock_group, add_test_admin, db_session):
+    from app.models import Board
+    board = Board(
+        title="Mock Board",
+        group_id=mock_group.id
+    )
+    db_session.add(board)
+    await db_session.commit()
+    await db_session.refresh(board)
+    return board
