@@ -1,5 +1,5 @@
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy import select, delete
+from sqlalchemy import select, delete, func
 from sqlalchemy.orm import selectinload
 from app.models import User, Group, Member, Board, Task, List
 from app.schemas import user, group, member, board, task, list as list_schema
@@ -213,11 +213,16 @@ async def get_lists_by_board_id(db: AsyncSession, board_id: int):
 # TASK CRUD FUNC
 
 async def create_task(db: AsyncSession, task_data: task.TaskCreate):
+    stmt = select(func.max(Task.position)).where(Task.list_id == task_data.list_id)
+    result = await db.execute(stmt)
+    max_position = result.scalar()
+    next_position = (max_position + 1) if max_position is not None else 0
+
     new_task = Task(
         title=task_data.title,
         description=task_data.description,
         list_id=task_data.list_id,
-        position=task_data.position,
+        position=next_position,
         assigned_to_id=task_data.assigned_to_id,
         created_by=task_data.created_by_id,
         due_date=task_data.due_date

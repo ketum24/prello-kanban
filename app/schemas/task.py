@@ -18,7 +18,6 @@ class TaskBase(BaseModel):
         pattern=r"^[A-Za-z0-9,.? ]+$"
     )
     list_id: int
-    position: int = 0
     assigned_to_id: Optional[int] 
 
 
@@ -29,6 +28,7 @@ class TaskCreate(TaskBase):
 
 class TaskRead(TaskCreate):
     id: int
+    position: int
     completed_at: Optional[datetime] = None
     model_config = ConfigDict(from_attributes=True)
 
