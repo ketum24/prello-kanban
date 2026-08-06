@@ -1,11 +1,14 @@
 from fastapi import APIRouter, HTTPException, Depends, status
+from sqlalchemy import update
 from sqlalchemy.ext.asyncio import AsyncSession
 from app.models import User, Task
+from app.schemas.reorder import TaskReorderRequest
 from app.schemas.task import TaskCreate, TaskRead, TaskUpdate
 from app.schemas.member import GroupRole
 from app.core.db import get_db
 from app.api.deps import get_current_user
 from app import crud
+from typing import List as TypingList
 
 router = APIRouter()
 
@@ -178,3 +181,27 @@ async def patch_task(
 
     task_update = await crud.update_task(db, task_data=new_data, task_id=task_id)
     return task_update
+
+
+@router.post("/{group_id}/tasks/reorder")
+async def reorder_tasks(payload: TaskReorderRequest,
+                        group_id: int,
+                        db: AsyncSession = Depends(get_db),
+                        current_user: User = Depends(get_current_user)):
+    
+    member = await crud.get_member(db, group_id=group_id, user_id=current_user.id)
+    if not member:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Access denied."
+        )
+    for index, task_id in enumerate(payload.task_ids):
+        stmt = (
+            update(Task)
+            .where(Task.id == task_id)
+            .values(position=index, list_id=payload.target_list_id)
+        )
+    await db.commit()
+    return {"status": "success", "message": "Reorder was successfull!"}
+
+
