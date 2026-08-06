@@ -42,6 +42,37 @@ async def test_create_task_success(mock_group, mock_list, add_test_admin, auth_c
     assert response.json()["list_id"] == mock_list.id
 
 @pytest.mark.asyncio
+async def test_get_list_tasks_success(mock_group, mock_list, add_test_admin, auth_client, registered_user):
+
+
+    task_1 = {
+        "title": "Task One",
+        "description": "Another description",
+        "list_id": mock_list.id,
+        "assigned_to_id": registered_user.id,
+        "created_by_id": registered_user.id,
+        "due_date": None
+    }
+    resp_1 = await auth_client.post(f'/lists/{mock_list.id}/tasks', json=task_1)
+    assert resp_1.status_code == 201
+
+    task_2 = {
+        "title": "Task Two",
+        "description": "Another description",
+        "list_id": mock_list.id,
+        "assigned_to_id": registered_user.id,
+        "created_by_id": registered_user.id,
+        "due_date": None
+    }
+    resp_2 = await auth_client.post(f'/lists/{mock_list.id}/tasks', json=task_2)
+    assert resp_2.status_code == 201
+
+    resp_3 = await auth_client.get(f'/lists/{mock_list.id}/tasks')
+    assert resp_3.status_code == 200
+    print(resp_3.json())
+
+
+@pytest.mark.asyncio
 async def test_get_task_success(mock_group, mock_list, add_test_admin, auth_client, registered_user):
     # First create a task
     task_data = {
