@@ -18,12 +18,12 @@ class TaskBase(BaseModel):
         pattern=r"^[A-Za-z0-9,.? ]+$"
     )
     list_id: int
-    assigned_to_id: Optional[int] 
+    assigned_to_id: Optional[int] = None
 
 
 class TaskCreate(TaskBase):
     created_by_id: int
-    due_date: Optional[datetime]
+    due_date: Optional[datetime] = None
 
 
 class TaskRead(TaskCreate):
