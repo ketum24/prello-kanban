@@ -259,5 +259,14 @@ async def update_task(db: AsyncSession, task_data: task.TaskUpdate, task_id: int
     await db.refresh(task)
 
     return task
-    
-# update task func, endpoint, test, frontend react geç, deploy et.
+
+
+async def get_tasks_by_member(db: AsyncSession, group_id: int, user_id: int):
+    stmt = (
+        select(Task)
+        .join(List, Task.list_id == List.id)
+        .join(Board, List.board_id == Board.id)
+        .where(Board.group_id == group_id, Task.assigned_to_id == user_id)
+    )
+    result = await db.execute(stmt)
+    return result.scalars().all()
