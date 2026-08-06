@@ -152,3 +152,17 @@ async def mock_board(mock_group, add_test_admin, db_session):
     await db_session.commit()
     await db_session.refresh(board)
     return board
+
+
+@pytest.fixture(scope="function")
+async def mock_list(mock_group, add_test_admin, mock_board, db_session):
+    from app.models import List
+    list = List(
+        title="Naughty List",
+        board_id=mock_board.id,
+        position=1
+    )
+    db_session.add(list)
+    await db_session.commit()
+    await db_session.refresh(list)
+    return list
