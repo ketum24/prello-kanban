@@ -58,6 +58,5 @@ class TaskUpdate(BaseModel):
         pattern=r"^[A-Za-z0-9,.? ]+$"
     )
     list_id: Optional[int] = None
-    position: Optional[int] = None
     assigned_to_id: Optional[int] = None
     completed_at: Optional[datetime] = None
