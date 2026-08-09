@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import LoginForm from '../Forms/LoginForm';
 import SignupForm from '../Forms/SignupForm';
+import "./navbar.css"
 
 function Navbar() {
     const [showLoginForm, setShowLoginForm] = useState(false);
