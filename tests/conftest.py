@@ -36,7 +36,7 @@ async def client(db_session):
         finally:
             pass
     app.dependency_overrides[get_db] = _override_get_db # overrides the dependency in our main app code.
-    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as ac: # Enables HTTP requests/methods.
+    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test/api") as ac: # Enables HTTP requests/methods.
         yield ac
     app.dependency_overrides.clear()
 
