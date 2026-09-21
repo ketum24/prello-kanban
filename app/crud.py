@@ -93,6 +93,18 @@ async def get_groups_by_creator_id(db: AsyncSession, creator_id: int):
     return result.scalars().all()
 
 
+async def get_user_joined_groups(db: AsyncSession, user_id: int):
+    stmt = (
+        select(Group)
+        .join(Member, Member.group_id == Group.id)
+        .where(Member.user_id == user_id)
+        .options(selectinload(Group.members), selectinload(Group.boards))
+    )
+    result = await db.execute(stmt)
+    return result.scalars().all()
+
+
+
 async def update_group(db: AsyncSession, target_group: Group, group_update: group.GroupUpdate):
     update_data = group_update.model_dump(exclude_unset=True)
 

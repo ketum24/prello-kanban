@@ -42,7 +42,17 @@ async def create_group(
     return new_group
 
 
+# get all joined groups for current user
+@router.get('', response_model=list[GroupRead])
+async def get_user_groups(
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    return await crud.get_user_joined_groups(db, current_user.id)
+
+
 # get group
+
 @router.get('/{group_id}', response_model=GroupRead)
 async def get_group(
     group_id: int,

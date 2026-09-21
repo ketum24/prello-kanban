@@ -74,5 +74,9 @@ async def test_get_member_groups_success(auth_client):
     assert response_2.status_code == 201
 
     response_3 = await auth_client.get("/groups")
-    print(response_3.json())
     assert response_3.status_code == 200
+    groups_list = response_3.json()
+    assert len(groups_list) == 2
+    assert groups_list[0]["name"] == "My Team"
+    assert groups_list[1]["name"] == "Marketing"
+
