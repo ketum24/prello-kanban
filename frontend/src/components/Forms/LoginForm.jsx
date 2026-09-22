@@ -26,6 +26,7 @@ function LoginForm() {
                 alert("You are now logged in!")
                 setUsername("");
                 setPassword("");
+                navigate("/dashboard")
             } else {
                 alert("Error");
             }

@@ -17,7 +17,7 @@ function Navbar() {
             {showLoginForm && (
                 <div className="login-form-overlay" onClick={() => setShowLoginForm(false)}>
                     <div className="login-form-content" onClick={(e) => e.stopPropagation()}>
-                        <button className="close-btn" onClick={() => setShowLoginForm(false)}>X</button>
+                        <button className="close-btn" onClick={() => setShowLoginForm(false)}>❌</button>
                         <LoginForm />
                     </div>
                 </div>
@@ -27,7 +27,7 @@ function Navbar() {
             {showSignupForm && (
                 <div className="signup-form-overlay" onClick={() => setShowSignupForm(false)}>
                     <div className="signup-form-content" onClick={(e) => e.stopPropagation()}>
-                        <button className="close-btn" onClick={() => setShowSignupForm(false)}>X</button>
+                        <button className="close-btn" onClick={() => setShowSignupForm(false)}>❌</button>
                         <SignupForm />
                     </div>
                 </div>
