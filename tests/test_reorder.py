@@ -37,6 +37,7 @@ async def test_reorder_lists_success(auth_client, mock_group, mock_board, add_te
     print(reorder_resp.json())
     resp_4 = await auth_client.get(f"/boards/{mock_board.id}/lists")
     print(resp_4.json())
+
 @pytest.mark.asyncio
 async def test_reorder_tasks_success(auth_client, mock_group, mock_board, add_test_admin, mock_list, registered_user):
     
