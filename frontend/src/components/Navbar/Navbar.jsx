@@ -18,8 +18,9 @@ function Navbar() {
                 <div className="login-form-overlay" onClick={() => setShowLoginForm(false)}>
                     <div className="login-form-content" onClick={(e) => e.stopPropagation()}>
                         <button className="close-btn" onClick={() => setShowLoginForm(false)}>❌</button>
-                        <LoginForm />
+                        <LoginForm onSuccess={() => setShowLoginForm(false)} />
                     </div>
+
                 </div>
             )}
 
