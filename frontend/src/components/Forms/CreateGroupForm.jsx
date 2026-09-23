@@ -28,8 +28,10 @@ function CreateGroupForm({ onSuccess }) {
                 alert("New group created successfully.");
                 if (onSuccess) onSuccess(data);
             } else {
-                alert("Error creating group")
+                const errorData = await response.json().catch(() => null);
+                alert(errorData?.detail || "Error creating group");
             }
+
         } catch (error) {
             console.error("Error:", error)
         }
