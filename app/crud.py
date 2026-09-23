@@ -86,9 +86,11 @@ async def get_group_by_id(db: AsyncSession, group_id: int):
         select(Group)
         .where(Group.id == group_id)
         .options(selectinload(Group.members), selectinload(Group.boards))
+        .execution_options(populate_existing=True)
     )
     result = await db.execute(stmt)
     return result.scalars().first()
+
 
 
 
@@ -286,4 +288,4 @@ async def get_tasks_by_member(db: AsyncSession, group_id: int, user_id: int):
         .where(Board.group_id == group_id, Task.assigned_to_id == user_id)
     )
     result = await db.execute(stmt)
-    return result.scalars().all()
+    return result.scalars().all()
