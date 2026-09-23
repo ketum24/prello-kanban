@@ -19,6 +19,9 @@ async def create_group(
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
+    # Store user_id locally before db.commit() expires current_user
+    user_id = current_user.id
+
     # Fetch all groups the current user has created and check for duplicate names
     existing_groups = await crud.get_groups_by_creator_id(db, current_user.id)
     existing_names = [g.name for g in existing_groups]
@@ -28,18 +31,27 @@ async def create_group(
             detail="Group names must be different to each other.",
         )
 
-    new_group = await crud.create_group(db, group_data, creator_id=current_user.id) 
+    new_group = await crud.create_group(db, group_data, creator_id=user_id) 
+    group_id = new_group.id
 
     # initialize membership
     member_data = MemberCreate(
-        group_id=new_group.id,
-        user_id=current_user.id,
+        group_id=group_id,
+        user_id=user_id,
         role=GroupRole.ADMIN
     )
-
+    ''' old code
     new_member = await crud.add_member(db, member_data=member_data) # lazy loading fix.
     await db.refresh(new_group, attribute_names=["members", "boards"])
     return new_group
+    '''
+    # new code
+    new_member = await crud.add_member(db, member_data=member_data)
+    return await crud.get_group_by_id(db, group_id)
+
+
+
+
 
 
 # get all joined groups for current user
