@@ -70,4 +70,19 @@ async def get_member_tasks(
         )
 
     tasks = await crud.get_tasks_by_member(db, group_id=group_id, user_id=user_id)
-    return tasks
+    return tasks
+
+
+@router.get('/groups/{group_id}/members/me', response_model=MemberRead)
+async def get_my_membership(
+    group_id: int,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user)
+):
+    member = await crud.get_member(db, group_id=group_id, user_id=current_user.id)
+    if not member:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="You are not a member of this group."
+        )
+    return member
