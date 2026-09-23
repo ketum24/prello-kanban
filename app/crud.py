@@ -82,9 +82,14 @@ async def get_group_by_name(db: AsyncSession, name: str):
 
 
 async def get_group_by_id(db: AsyncSession, group_id: int):
-    stmt = select(Group).where(Group.id == group_id).options(selectinload(Group.boards))
+    stmt = (
+        select(Group)
+        .where(Group.id == group_id)
+        .options(selectinload(Group.members), selectinload(Group.boards))
+    )
     result = await db.execute(stmt)
     return result.scalars().first()
+
 
 
 async def get_groups_by_creator_id(db: AsyncSession, creator_id: int):
