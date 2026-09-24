@@ -1,9 +1,11 @@
 import { useEffect, useState } from "react";
+import { useNavigate} from 'react-router-dom';
 
 function UserGroupTable() {
     const [groups, setGroups] = useState([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState(null);
+    const navigate = useNavigate();
 
     useEffect(() => {
         const fetchJoinedGroups = async () => {
@@ -66,7 +68,9 @@ function UserGroupTable() {
                                 <td>{group.description}</td>
                                 <td>{group.members ? group.members.length : 0}</td>
                                 <td>
-                                    <button className="view-group-btn">View</button>
+                                    <button className="view-group-btn" onClick={() => navigate('/groups/' + group.id)}>
+                                        View
+                                    </button>
                                 </td>
                             </tr>
                         ))}
