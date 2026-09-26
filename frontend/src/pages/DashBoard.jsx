@@ -8,13 +8,14 @@ function DashBoard() {
 
     const handleGroupCreated = () => {
         setShowCreateGroupForm(false);
-        setRefreshKey((prev) => prev + 1);
+        setRefreshKey((prev) => prev + 1); /* to reset the table to fetch data again */
     };
 
     return (
         <div className="user-dashboard">
             <div className="dashboard-header">
                 <h1>Dashboard</h1>
+                <p>Here you can create new groups, view your group list and tasks assigned to you.</p>
                 <button
                     className="show-create-group-btn"
                     onClick={() => setShowCreateGroupForm(true)}
