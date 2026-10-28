@@ -1,34 +1,35 @@
+import TaskCard from "../components/Kanban/TaskCard";
 
 
 const mockListTitles = ['to-do', 'in-progress', 'done']
 const mockTasks = [
     {
-        title: 'Task 1',
+        title: 'Research articles',
         status: 'to-do',
     
     },
     {
-        title: 'Task 2',
+        title: 'Design homepage',
         status: 'to-do',
     
     },
     {
-        title: 'Task 3',
+        title: 'Fix bugs',
         status: 'in-progress',
     
     },
     {
-        title: 'Task 4',
+        title: 'Add Chat room',
         status: 'in-progress',
     
     },
     {
-        title: 'Task 5',
+        title: 'Test CRUD',
         status: 'done',
     
     },
     {
-        title: 'Task 6',
+        title: 'Another task',
         status: 'done',
     
     },
@@ -55,6 +56,7 @@ export default function Board() {
                         <div>
                             {column.tasks.map((task) => (
                                 
+                                <TaskCard task={task}/>
 
 
                             ))}
