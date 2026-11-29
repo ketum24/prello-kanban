@@ -35,7 +35,7 @@ function GroupBoardTable() {
         };
 
         fetchGroupBoards();
-    }, []);
+    }, [group_id]);
         
     if (loading) {
         return <div className="board-list-loading">Loading boards...</div>;

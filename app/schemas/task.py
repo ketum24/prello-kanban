@@ -22,7 +22,7 @@ class TaskBase(BaseModel):
 
 
 class TaskCreate(TaskBase):
-    created_by_id: int
+    created_by_id: Optional[int] = None
     due_date: Optional[datetime] = None
 
 

@@ -23,4 +23,4 @@ async def login(
         )
     access_token = create_token(payload_data={'user_id': user.id})
 
-    return {"access_token": access_token, "token_type": "bearer"}
+    return {"access_token": access_token, "user_id": user.id, "token_type": "bearer"}

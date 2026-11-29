@@ -4,7 +4,6 @@ import { useParams } from "react-router-dom";
 
 function CreateBoardForm({ onSuccess }) {
     const [title, setTitle] = useState("");
-    const [description, setDescription] = useState("");
     const { group_id } = useParams();
     
     const handleSubmit = async (e) => {
@@ -25,7 +24,6 @@ function CreateBoardForm({ onSuccess }) {
             if (response.ok) {
                 const data = await response.json()
                 setTitle("");
-                setDescription("");
                 alert("New Board created successfully.");
                 if (onSuccess) onSuccess(data);
             } else {

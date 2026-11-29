@@ -1,5 +1,5 @@
 import { useEffect, useState, } from "react";
-import { useParams, useNavigate } from 'react-router-dom';
+import { useParams } from 'react-router-dom';
 import CreateBoardForm from "../components/Forms/CreateBoardForm";
 import GroupBoardTable from "../components/Group/GroupBoardTable";
 
@@ -44,7 +44,7 @@ function GroupDetail() {
         };
 
         fetchRole();
-    }, []);
+    }, [group_id]);
 
     return (
         /* TODO <button className="invite-user-btn">Invite</button>*/
@@ -56,6 +56,8 @@ function GroupDetail() {
                     <button className="create-board-btn" onClick={() => setShowCreateBoardForm(true)}>Create a Board</button></>
         )}
         
+        {error && <div className="board-list-error">{error}</div>}
+
         {showCreateBoardForm && (
             <div className="create-board-overlay" onClick={() => setShowCreateBoardForm(false)}>
                 <div className="create-board-form-content" onClick={(e) => e.stopPropagation()}>

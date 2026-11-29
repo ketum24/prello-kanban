@@ -1,4 +1,4 @@
-import { use, useState } from 'react';
+import { useState } from 'react';
 
 
 function SignupForm() {
@@ -18,7 +18,7 @@ function SignupForm() {
                 body: JSON.stringify(userData)
             });
             if (response.ok) {
-                const data = await response.json();
+                await response.json();
                 alert("Account created successfully");
                 setUsername("");
                 setEmail("");

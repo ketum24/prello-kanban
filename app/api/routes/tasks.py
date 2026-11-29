@@ -1,5 +1,5 @@
 from fastapi import APIRouter, HTTPException, Depends, status
-from sqlalchemy import update
+from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 from app.models import User, Task
 from app.schemas.reorder import TaskReorderRequest
@@ -49,6 +49,8 @@ async def create_task(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="list_id in body must match list_id in URL."
         )
+    
+    task_data.created_by_id = current_user.id
 
     return await crud.create_task(db, task_data)
 
@@ -195,12 +197,27 @@ async def reorder_tasks(payload: TaskReorderRequest,
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Access denied."
         )
+    # Move/renumber the tasks that now live in the target list.
     for index, task_id in enumerate(payload.task_ids):
         stmt = (
             update(Task)
             .where(Task.id == task_id)
             .values(position=index, list_id=payload.target_list_id)
         )
+        await db.execute(stmt)
+
+    # Tasks left behind in the source list would otherwise keep their old
+    # positions, which can collide with the renumbered ones.
+    if payload.task_ids and payload.list_id != payload.target_list_id:
+        stmt = (
+            select(Task)
+            .where(Task.list_id == payload.list_id, Task.id.notin_(payload.task_ids))
+            .order_by(Task.position)
+        )
+        remaining = (await db.execute(stmt)).scalars().all()
+        for index, task in enumerate(remaining):
+            task.position = index
+
     await db.commit()
     return {"status": "success", "message": "Reorder was successfull!"}
 

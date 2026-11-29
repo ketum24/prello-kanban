@@ -1,76 +1,410 @@
 import TaskCard from "../components/Kanban/TaskCard";
+import { DragDropProvider } from "@dnd-kit/react";
+import {move} from "@dnd-kit/helpers";
+import { useEffect, useRef, useState } from "react";
+import ListColumn from "../components/Kanban/ListColumn";
+import CreateListForm from "../components/Forms/CreateListForm"
+import CreateTaskForm from "../components/Forms/CreateTaskForm"
 
+// Task ids are namespaced ("task-5") because dnd-kit needs ids unique across
+// lists AND tasks. Resolve which list currently owns a task id.
+const findListIdForTask = (order, taskId) => {
+    const key = Object.keys(order).find((listId) => order[listId]?.includes(taskId));
+    return key == null ? null : Number(key);
+};
 
-const mockListTitles = ['to-do', 'in-progress', 'done']
-const mockTasks = [
-    {
-        title: 'Research articles',
-        status: 'to-do',
-    
-    },
-    {
-        title: 'Design homepage',
-        status: 'to-do',
-    
-    },
-    {
-        title: 'Fix bugs',
-        status: 'in-progress',
-    
-    },
-    {
-        title: 'Add Chat room',
-        status: 'in-progress',
-    
-    },
-    {
-        title: 'Test CRUD',
-        status: 'done',
-    
-    },
-    {
-        title: 'Another task',
-        status: 'done',
-    
-    },
-           
-]
+const sameOrder = (a, b) =>
+    a.length === b.length && a.every((id, index) => id === b[index]);
 
-const columns = mockListTitles.map((status) => {
-    const tasksInColumn = mockTasks.filter((task) => task.status === status);
-    return {
-        status,
-        tasks: tasksInColumn,
-    }
-})
+// FastAPI returns `detail` as a string for HTTPException and as a list for
+// validation errors; keep both readable in alerts.
+const formatError = (detail, fallback) => {
+    if (typeof detail === "string") return detail;
+    if (detail) return JSON.stringify(detail);
+    return fallback;
+};
+
+        // AUTHORIZE ON FRONTEND FIRST! SWAGGER UI DOESN'T PUT TOKEN TO LOCALSTORAGE.
+        // front end test group id = 5
+        // front end test board id = 6
+        // adminn, password  these are the credentials
+        // frontend list 1,2,3,4,5   ids: 1,2,3,4,5
+        // fe task 1,2,3,4,5,6,7   ids: 
 
 export default function Board() {
+
+    // eslint-disable-next-line no-unused-vars -- kept as a prototype fixture, do not delete
+    const lst_list = [
+        {
+            id: 0,
+            title: "lst-1",
+            tasks: [{id: 9386, title: 'Destroy Sentry', p: 0}, {id: 313, title: 'Capture Point', p: 1}, {id: 7844, title: 'Defuse c4', p: 2}],
+            p:0
+        },
+        {
+            id: 1,
+            title: "lst-2",
+            tasks: [{id: 312314, title: 'Zıbabül ıvjül', p:0 }, {id: 78899, title: 'Ferrari dükkanı soy', p: 1}],
+            p: 2
+        },
+        {
+            id: 2,
+            title: "lst-3",
+            tasks: [{id: 9938, title: 'Youtubea video at', p: 0}, {id: 55325, title: 'Uçan arabaya bin', p: 1}],
+            p: 1
+        },
+    ] // mock list DO NOT DELETE!!!!!!
+
+    // const { group_id, board_id } = useParams(); with correct route that'll work
+    const group_id = 5 // test
+    const board_id = 6 // test
+
+    // UI 
+    const [boardTitle, setBoardTitle] = useState(""); // self explanatory
+    const [listOrder, setListOrder] = useState([]); // sorted list ids ---> for positioning
+    const [listDatas, setListDatas] = useState({}); // all lists    
+    const [taskOrder, setTaskOrder] = useState({}); // sorted task ids ---> for positioning
+    const [taskDatas, setTaskDatas] = useState({}); // all tasks
+
+    const [prevListOrder, setPrevListOrder] = useState([]);
+    const [prevTaskOrder, setPrevTaskOrder] = useState([]);
+
+    // latest order, readable synchronously when a drag ends
+    const taskOrderRef = useRef(taskOrder);
+    const listOrderRef = useRef(listOrder);
+
+    // drag bookkeeping, captured on drag start and read on drag end
+    const dragStartListRef = useRef(null);
+    const dragStartTaskOrderRef = useRef(null);
+    const dragStartListOrderRef = useRef(null);
+
+    const [loading, setLoading] = useState(true);
+    const [error, setError] = useState(null);
+
+    // Forms UI
+    const [showCreateListForm, setShowCreateListForm] = useState(false);
+    const [showCreateTaskForm, setShowCreateTaskForm] = useState(false);
+    const [createTaskTargetListId, setCreateTaskTargetListId] = useState(null);
+    
+
+    // Insert the created list locally so it shows up without a refetch.
+    const handleListCreated = (data) => {
+        setShowCreateListForm(false);
+        if (!data?.id) return;
+
+        setListDatas((prev) => ({ ...prev, [data.id]: { ...data, tasks: data.tasks ?? [] } }));
+
+        const nextTaskOrder = { ...taskOrderRef.current, [data.id]: [] };
+        taskOrderRef.current = nextTaskOrder;
+        setTaskOrder(nextTaskOrder);
+
+        const nextListOrder = [...listOrderRef.current, data.id];
+        listOrderRef.current = nextListOrder;
+        setListOrder(nextListOrder);
+    }
+
+    // Insert the created task locally so it shows up without a refetch.
+    const handleTaskCreated = (data) => {
+        const listId = data?.list_id ?? createTaskTargetListId;
+        setShowCreateTaskForm(false);
+        setCreateTaskTargetListId(null);
+        if (!data?.id || listId == null) return;
+
+        const renderId = `task-${data.id}`;
+        setTaskDatas((prev) => ({ ...prev, [renderId]: data }));
+
+        const currentIds = taskOrderRef.current[listId] ?? [];
+        const nextTaskOrder = { ...taskOrderRef.current, [listId]: [...currentIds, renderId] };
+        taskOrderRef.current = nextTaskOrder;
+        setTaskOrder(nextTaskOrder);
+    }
+
+    // handle drop, patch/put  actually in this case post request to reorder
+    // and websocket read, update with css transform smoothly
+    const handleDrop = async (newListOrder, newTaskOrder, listId, targetListId) => {
+        try {
+            const token = localStorage.getItem("accessToken");
+            // send new list order to api 
+            if (newListOrder) {
+                const response = await fetch(`${import.meta.env.VITE_API_URL}/boards/${board_id}/lists/reorder`, {
+                    method: 'POST',
+                    headers: {
+                        'Authorization': `Bearer ${token}`,
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({"board_id": board_id, "list_ids": newListOrder.map(Number)})
+                });
+                if (response.ok) {
+                    setListOrder(newListOrder);
+                    listOrderRef.current = newListOrder;
+                } else {    
+                    const backup = dragStartListOrderRef.current ?? prevListOrder;
+                    setListOrder(backup);
+                    listOrderRef.current = backup;
+                    const errorData = await response.json().catch(() => null);
+                    alert(formatError(errorData?.detail, "Error moving list"));               
+                }
+            }
+
+            
+            // send new task order to api
+            if ( newTaskOrder && listId != null && targetListId != null ) {
+                const targetTasks = (newTaskOrder[targetListId] || []).map((id) => Number(String(id).replace('task-', '')));
+                const response2 = await fetch(`${import.meta.env.VITE_API_URL}/${group_id}/tasks/reorder`, {
+                    method: 'POST',
+                    headers: {
+                        'Authorization': `Bearer ${token}`,
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        "list_id": Number(listId),
+                        "target_list_id": Number(targetListId),
+                        "task_ids": targetTasks
+                    })
+                });
+                if (response2.ok) {    
+                    setTaskOrder(newTaskOrder);
+                    taskOrderRef.current = newTaskOrder;
+                } else {
+                    const backup = dragStartTaskOrderRef.current ?? prevTaskOrder;
+                    setTaskOrder(backup);
+                    taskOrderRef.current = backup;
+                    const errorData = await response2.json().catch(() => null);
+                    alert(formatError(errorData?.detail, "Error moving task"));               
+                }     
+            }
+
+
+        } catch(err) {
+            const listBackup = dragStartListOrderRef.current ?? prevListOrder;
+            setListOrder(listBackup);
+            listOrderRef.current = listBackup;
+            const taskBackup = dragStartTaskOrderRef.current ?? prevTaskOrder;
+            setTaskOrder(taskBackup);
+            taskOrderRef.current = taskBackup;
+            console.error("Network error", err);
+        }
+
+    }
+
+    useEffect(() => {
+
+        const initialListPositions = [];
+        const allBoardLists = {}; //
+        const initialTaskPositions = {}; // latest item(task) order
+        const allBoardTasks = {}; // store task 
+
+        const fetchKanban = async () => {
+            try {
+                const token = localStorage.getItem("accessToken");
+                const response = await fetch(`${import.meta.env.VITE_API_URL}/groups/${group_id}/boards/${board_id}`, {
+                        method: 'GET',
+                        headers: {
+                            'Authorization': `Bearer ${token}`,
+                            'Content-Type': 'application/json'
+                        }
+                    });
+                if (response.ok) {
+                    const data = await response.json();
+                    const sortedLists = [...data.lists].sort((a, b) => a.position - b.position)
+                    const sortedListIds = sortedLists.map(list => {
+                        allBoardLists[list.id] = list
+                        return list.id
+                    });
+                    sortedListIds.forEach((id, index)=> {
+                        initialListPositions[index] = id;
+                    });
+                    
+                    data.lists.forEach(list => {
+                        const sortedTasks = [...list.tasks].sort((a, b) => a.position - b.position);
+                        const sortedTaskIds = sortedTasks.map(task => {
+                            // dnd-kit needs ids unique across lists AND tasks.
+                            // Task ids 1..N collide with list ids, so namespace them.
+                            const renderId = `task-${task.id}`;
+                            allBoardTasks[renderId] = task;
+                            return renderId;
+                        });
+                        
+                        initialTaskPositions[list.id] = sortedTaskIds;
+                    });
+                    setBoardTitle(data.title);
+                    setListOrder(initialListPositions);
+                    listOrderRef.current = initialListPositions;
+                    setListDatas(allBoardLists);
+                    setTaskOrder(initialTaskPositions);
+                    taskOrderRef.current = initialTaskPositions;
+                    setTaskDatas(allBoardTasks);
+                    setLoading(false);
+                } else {
+                    setError("Failed to fetch kanban data.")
+                }
+
+            } catch (err) {
+                console.error("network error", err);
+                setError("Network error while fetching kanban data.")
+
+            } finally {
+                setLoading(false);
+            }
+        }
+        // initial fetch
+        fetchKanban();
+    }, []);
+
+ 
+    if (loading) {
+        return <div className="p-6 font-mono text-gray-600">Loading board...</div>;
+    }
+
+    if (error) {
+        return <div className="p-6 font-mono text-red-600">{error}</div>;
+    }
+
     return (
+
         <div>
-            <div className="flex gap-8 divide-x pb-4">
-                {columns.map((column) => (
-                    <div key={column.status} className="flex flex-1 flex-col gap-4 bg-gray-400 p-4">
-                        <div className="flex text-2xl font-bold">
-                            <h2 className="capitalize">{column.status}</h2>
-                        </div>
-                        <div>
-                            {column.tasks.map((task) => (
-                                
-                                <TaskCard task={task}/>
+            <DragDropProvider
+                onDragStart={(event) => {
+                    // Back up BOTH orders. Cancel/rollback restores both, and a
+                    // backup of [] (only one was set before) used to wipe the board.
+                    setPrevTaskOrder(taskOrderRef.current);
+                    setPrevListOrder(listOrderRef.current);
 
+                    // Refs are the authoritative backups: state may be stale if the
+                    // drag ends before any onDragOver render happened.
+                    dragStartTaskOrderRef.current = taskOrderRef.current;
+                    dragStartListOrderRef.current = listOrderRef.current;
 
-                            ))}
-                        </div>
+                    const source = event.operation?.source;
+                    if (source?.type === 'item' || source?.data?.type === 'item') {
+                        // source.group / initialGroup can already point at the
+                        // destination, so resolve the origin from the current order.
+                        dragStartListRef.current = findListIdForTask(taskOrderRef.current, source?.id);
+                    }
+                }}
+                onDragOver={(event) => {
+                    const source = event.operation?.source;
+                    if (source?.type === 'item' || source?.data?.type === 'item') {
+                        setTaskOrder((prevTasks) => {
+                            const nextTasks = move(prevTasks, event);
+                            taskOrderRef.current = nextTasks;
+                            return nextTasks;
+                        });
+                    }
+                    if (source?.type === 'column' || source?.data?.type === 'column') {
+                        setListOrder((lists) => {
+                            const nextLists = move(lists, event);
+                            listOrderRef.current = nextLists;
+                            return nextLists;
+                        });
+                    }
+                }}
+                onDragEnd={(event) => {
+                    if (event.canceled) {
+                        const taskBackup = dragStartTaskOrderRef.current ?? prevTaskOrder;
+                        setTaskOrder(taskBackup);
+                        taskOrderRef.current = taskBackup;
+                        const listBackup = dragStartListOrderRef.current ?? prevListOrder;
+                        setListOrder(listBackup);
+                        listOrderRef.current = listBackup;
+                        return;
+                    }
+                    const source = event.operation?.source;
+                    if (!source) return;
+                    if (source?.type === 'item' || source?.data?.type === 'item') {
+                        const endListId = findListIdForTask(taskOrderRef.current, source.id);
+                        const startListId = dragStartListRef.current;
+
+                        // Dropped outside any list: restore instead of losing the card.
+                        if (endListId == null || startListId == null) {
+                            const backup = dragStartTaskOrderRef.current;
+                            if (backup) {
+                                taskOrderRef.current = backup;
+                                setTaskOrder(backup);
+                            }
+                            return;
+                        }
+
+                        // Same list, unchanged order -> nothing to persist.
+                        if (startListId === endListId) {
+                            const before = dragStartTaskOrderRef.current?.[endListId] ?? [];
+                            const after = taskOrderRef.current[endListId] ?? [];
+                            if (sameOrder(before, after)) return;
+                        }
+
+                        handleDrop(null, taskOrderRef.current, startListId, endListId);
+                    } else if (source?.type === 'column' || source?.data?.type === 'column') {
+                        // Unchanged column order -> nothing to persist.
+                        if (sameOrder(dragStartListOrderRef.current ?? [], listOrderRef.current)) return;
+                        handleDrop(listOrderRef.current, null, null, null);
+                    }
+                }}
+                >
+                <div className="font-mono flex justify-center align-middle p-5">{boardTitle}</div>
+                <div className="flex flex-wrap gap-4 p-6 overflow-x-auto justify-start items-start">
+                    {listOrder.map((listId, listIndex) => (
+                        <ListColumn key={listId} id={listId} index={listIndex} title={listDatas[listId]?.title}>
+                            {taskOrder[listId]?.map((taskId, taskIndex) => {
+                            return  (
+                                <TaskCard
+                                    key={taskId}
+                                    id={taskId}
+                                    title={taskDatas[taskId]?.title}
+                                    index={taskIndex}
+                                    group={listId} 
+                                />
+                            )})}
+                            
+                            <div className="flex justify-end  p-5 ">
+                                <button
+                                    className="flex justify-center text-4xl font-semibold  text-gray-500 opacity-80 hover:text-blue-700 hover:animate-none cursor-pointer animate-pulse"
+                                    onClick={() => {
+                                        setCreateTaskTargetListId( listId ?? null);
+                                        setShowCreateTaskForm(true);
+                                    }}
+                                >+
+                                </button>   
+                            </div>
+
+                        </ListColumn>
+                    ))}
+
+                    <div className="flex flex-col justify-evenly gap-4 m-5">
+                        
+                        <button
+                            onClick={() => {
+                                /* 
+                                const newListId = `list-${Date.now()}`;
+                                setTaskOrder({...taskOrder, [newListId]: []});
+                                setListOrder([...listOrder, newListId]); 
+                                */
+                                setShowCreateListForm(true);
+
+                            }}
+                            className="flex justify-content flex-end border-2 p-2 text-white bg-blue-600 cursor-pointer"
+                        >Add List</button>
                     </div>
 
+                </div>
+            </DragDropProvider>
+            {showCreateListForm && (
+                <div className="create-list-overlay" onClick={() => setShowCreateListForm(false)}>
+                    <div className="create-list-form-content" onClick={(e) => e.stopPropagation()}>
+                        <button className="close-btn" onClick={() => setShowCreateListForm(false)}>X</button>
+                        <CreateListForm onSuccess={handleListCreated} />
+                    </div>
+                </div>
+            )}
+            {showCreateTaskForm && (
+                <div className="create-list-overlay" onClick={() => setShowCreateTaskForm(false)}>
+                    <div className="create-list-form-content" onClick={(e) => e.stopPropagation()}>
+                        <button className="close-btn" onClick={() => setShowCreateTaskForm(false)}>X</button>
+                        <CreateTaskForm onSuccess={handleTaskCreated} listId={createTaskTargetListId} />
+                    </div>
+                </div>
+            )}
 
-                ))}    
-            </div>
         </div>
     )
     
 }
-
-// react-intro-kanban app ve data-tasks bakıp basit bir kopyasını yapıcam.
-
-// antigravity ile son chatimde ne yapacağım planlı!
