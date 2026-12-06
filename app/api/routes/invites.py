@@ -29,6 +29,9 @@ async def join_group(code, db: AsyncSession = Depends(get_db), current_user: Use
     )
 
     await crud.add_member(db, member_data=data)
+    invite.use_count += 1
+    await db.commit()
+    await db.refresh(invite)
     joined_member = await crud.get_member(db, data.group_id, data.user_id)
 
     return joined_member

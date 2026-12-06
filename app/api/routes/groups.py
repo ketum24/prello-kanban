@@ -118,6 +118,7 @@ async def create_invite_link(
     result = await db.execute(stmt)
     existing_invite = result.scalars().first()
 
+    # by default invite links are active for 7 days, has no use limit (have to check orm models tho)
     if existing_invite is None:
         new_invite = GroupInvite(
             group_id=group_id,
@@ -129,6 +130,7 @@ async def create_invite_link(
         await db.commit()
         await db.refresh(new_invite)
 
+        # I might change this later. 
         return f"https://prello.com/invite/{url_code}"
 
 
