@@ -8,6 +8,7 @@ from app.api.deps import get_current_user
 from app import crud
 from app.core.security import generate_url_code
 from app.schemas.member import MemberCreate, GroupRole
+from app.schemas.invite import GenerateCode
 
 
 router = APIRouter()
@@ -95,6 +96,7 @@ async def get_group(
 @router.post('/{group_id}/invites', status_code=status.HTTP_201_CREATED)
 async def create_invite_link(
     group_id: int,
+    payload: GenerateCode,
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user)
 ):
@@ -123,7 +125,9 @@ async def create_invite_link(
         new_invite = GroupInvite(
             group_id=group_id,
             code=url_code,
-            created_by=current_user.id
+            created_by=current_user.id,
+            granted_role=payload.granted_role,
+            max_uses=payload.max_uses,
         )
 
         db.add(new_invite)
