@@ -33,9 +33,12 @@ class GroupInvite(Base):
     group_id: Mapped[int] = mapped_column(ForeignKey("group_info.id"))
     code: Mapped[str] = mapped_column(unique=True) # random url code
     created_by: Mapped[int] = mapped_column(ForeignKey("user_account.id"))
-    uses: Mapped[int] = mapped_column(nullable=True) # max uses, null means infinite
+    max_uses: Mapped[int] = mapped_column(nullable=True) # max uses, null means infinite
+    use_count: Mapped[int] = mapped_column(nullable=True, default=0, server_default="0")
     expires_at: Mapped[datetime] = mapped_column(DateTime, nullable=True) # null means no time limit
-    is_active: Mapped[bool] = mapped_column(default=True)
+    granted_role: Mapped[str] = mapped_column(String(30), default="viewer")
+    # is_active: Mapped[bool] = mapped_column(default=True)
+
 
 
 class Member(Base):
