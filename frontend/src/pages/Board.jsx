@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import ListColumn from "../components/Kanban/ListColumn";
 import CreateListForm from "../components/Forms/CreateListForm"
 import CreateTaskForm from "../components/Forms/CreateTaskForm"
+import { useParams } from "react-router-dom";
 
 // Task ids are namespaced ("task-5") because dnd-kit needs ids unique across
 // lists AND tasks. Resolve which list currently owns a task id.
@@ -55,9 +56,10 @@ export default function Board() {
         },
     ] // mock list DO NOT DELETE!!!!!!
 
-    // const { group_id, board_id } = useParams(); with correct route that'll work
-    const group_id = 5 // test
-    const board_id = 6 // test
+    const { group_id, board_id } = useParams();
+    
+    //const group_id = 5 // test
+    //const board_id = 6 // test
 
     // UI 
     const [boardTitle, setBoardTitle] = useState(""); // self explanatory

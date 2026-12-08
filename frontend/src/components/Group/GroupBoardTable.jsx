@@ -65,7 +65,7 @@ function GroupBoardTable() {
                                 <td>{board.id}</td>
                                 <td><strong>{board.title}</strong></td>
                                 <td>
-                                    <button className="view-board-btn" onClick={() => navigate('/boards/' + board.id)}>
+                                    <button className="view-board-btn" onClick={() => navigate(`/groups/${group_id}/boards/` + board.id)}>
                                         View
                                     </button>
                                 </td>
