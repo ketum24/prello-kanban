@@ -68,7 +68,7 @@ function UserGroupTable() {
                                 <td>{group.description}</td>
                                 <td>{group.members ? group.members.length : 0}</td>
                                 <td>
-                                    <button className="view-group-btn" onClick={() => navigate('/groups/' + group.id)}>
+                                    <button className="view-group-btn border-2 p-2 border-green-300 border-solid" onClick={() => navigate('/groups/' + group.id)}>
                                         View
                                     </button>
                                 </td>
