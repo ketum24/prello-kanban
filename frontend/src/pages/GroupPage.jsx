@@ -2,6 +2,7 @@ import { useEffect, useState, } from "react";
 import { useParams } from 'react-router-dom';
 import CreateBoardForm from "../components/Forms/CreateBoardForm";
 import GroupBoardTable from "../components/Group/GroupBoardTable";
+import GrpInvtLinkGenerator from "../components/Group/GrpInvtLinkGenerator";
 
 function GroupDetail() {
     const { group_id } = useParams();
@@ -48,8 +49,11 @@ function GroupDetail() {
 
     return (
         /* TODO <button className="invite-user-btn">Invite</button>*/
-        <>
-
+    <>
+        <div className="link-generator">
+            <GrpInvtLinkGenerator />
+        </div>
+            
         {isAdmin && (
             <><div><p>You are <strong>ADMIN</strong> of this group.</p></div>
                     
@@ -75,4 +79,4 @@ function GroupDetail() {
 }
 
 
-export default GroupDetail
+export default GroupPage
