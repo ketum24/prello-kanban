@@ -134,8 +134,7 @@ async def create_invite_link(
         await db.commit()
         await db.refresh(new_invite)
 
-        # I might change this later. 
-        return f"https://prello.com/invite/{url_code}"
+        return f"https://localhost:8000/invite/{url_code}"
 
 
 
