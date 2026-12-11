@@ -1,4 +1,6 @@
 import { useState } from 'react';
+import Input from '../ui/Input';
+import Button from '../ui/Button';
 
 
 function SignupForm() {
@@ -39,36 +41,47 @@ function SignupForm() {
 
 
     return (
-        <form onSubmit={handleSubmit}>
-            <label htmlFor="uname"><b>Username</b></label>
-            <input 
-                type="text" 
-                placeholder="Enter Username" 
-                name="uname" 
-                required
-                onChange={(e) => setUsername(e.target.value)}
-            />
+        <form onSubmit={handleSubmit} className="space-y-4">
+            <div>
+                <label htmlFor="uname" className="mb-1 block text-sm font-medium text-gray-700">Username</label>
+                <Input 
+                    id="uname"
+                    type="text" 
+                    placeholder="Enter Username" 
+                    name="uname" 
+                    required
+                    value={username}
+                    onChange={(e) => setUsername(e.target.value)}
+                />
+            </div>
 
-            <label htmlFor="email"><b>Email</b></label>
-            <input 
-                type="text" 
-                placeholder="Enter Email" 
-                name="uname" 
-                required
-                onChange={(e) => setEmail(e.target.value)}
-            />
+            <div>
+                <label htmlFor="email" className="mb-1 block text-sm font-medium text-gray-700">Email</label>
+                <Input 
+                    id="email"
+                    type="text" 
+                    placeholder="Enter Email" 
+                    name="email" 
+                    required
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                />
+            </div>
 
-            <label htmlFor="psw"><b>Password</b></label>
-            <input 
-                type="password" 
-                placeholder="Enter Password" 
-                name="psw" 
-                required
-                onChange={(e) => setPassword(e.target.value)}
-            />
+            <div>
+                <label htmlFor="psw" className="mb-1 block text-sm font-medium text-gray-700">Password</label>
+                <Input
+                    id="psw"
+                    type="password"
+                    placeholder="Enter Password"
+                    name="psw"
+                    required
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                />
+            </div>
 
-            <button type="submit">Signup</button>
-            
+            <Button type="submit" className="w-full">Signup</Button>
         </form>
     )
 }

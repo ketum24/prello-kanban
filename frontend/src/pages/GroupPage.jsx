@@ -3,6 +3,10 @@ import { useParams } from 'react-router-dom';
 import CreateBoardForm from "../components/Forms/CreateBoardForm";
 import GroupBoardTable from "../components/Group/GroupBoardTable";
 import GrpInvtLinkGenerator from "../components/Group/GrpInvtLinkGenerator";
+import PageLayout from "../components/ui/PageLayout";
+import Card from "../components/ui/Card";
+import Button from "../components/ui/Button";
+import Modal from "../components/ui/Modal";
 
 function GroupDetail() {
     const { group_id } = useParams();
@@ -32,7 +36,6 @@ function GroupDetail() {
                     const data = await response.json();
                     if (data.role === "admin") {
                         setIsAdmin(true)
-                        setShowCreateBoardForm(true)
                     }
                     
                 } else {
@@ -48,35 +51,49 @@ function GroupDetail() {
     }, [group_id]);
 
     return (
-        /* TODO <button className="invite-user-btn">Invite</button>*/
-    <>
-        <div className="link-generator">
-            <GrpInvtLinkGenerator />
-        </div>
-            
-        {isAdmin && (
-            <><div><p>You are <strong>ADMIN</strong> of this group.</p></div>
-                    
-                    <button className="create-board-btn" onClick={() => setShowCreateBoardForm(true)}>Create a Board</button></>
-        )}
-        
-        {error && <div className="board-list-error">{error}</div>}
-
-        {showCreateBoardForm && (
-            <div className="create-board-overlay" onClick={() => setShowCreateBoardForm(false)}>
-                <div className="create-board-form-content" onClick={(e) => e.stopPropagation()}>
-                    <button className="close-btn" onClick={() => setShowCreateBoardForm(false)}>X</button>
-                    <CreateBoardForm onSuccess={handleBoardCreated} />
+        <PageLayout>
+            {/* TODO <button className="invite-user-btn">Invite</button>*/}
+            <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+                <div>
+                    <p className="text-xs font-medium uppercase tracking-wide text-blue-600">Group</p>
+                    <h1 className="mt-1 text-2xl font-semibold tracking-tight text-gray-900">Group {group_id}</h1>
+                    {isAdmin && (
+                        <span className="mt-2 inline-flex rounded-full bg-blue-50 px-2 py-1 text-xs font-medium text-blue-700">
+                            You are an admin
+                        </span>
+                    )}
                 </div>
+                {isAdmin && (
+                    <Button onClick={() => setShowCreateBoardForm(true)}>Create a board</Button>
+                )}
             </div>
-        )}
 
-        <p>Click to a Kanban board of your choice to open.</p>
-        <div className="board-table-container">
-            <GroupBoardTable key={refreshKey} />
-        </div>
-    </>);
+            {error && (
+                <div className="mt-4 rounded-lg bg-red-50 px-4 py-3 text-sm text-red-600">{error}</div>
+            )}
+
+            {isAdmin && (
+                <Card className="mt-6 p-5">
+                    <h2 className="text-sm font-semibold text-gray-900">Invite people</h2>
+                    <p className="mt-1 text-sm text-gray-500">Share a link so others can join this group.</p>
+                    <div className="mt-4">
+                        <GrpInvtLinkGenerator />
+                    </div>
+                </Card>
+            )}
+
+            <div className="mt-8">
+                <GroupBoardTable key={refreshKey} />
+            </div>
+
+            {showCreateBoardForm && (
+                <Modal title="Create a board" onClose={() => setShowCreateBoardForm(false)}>
+                    <CreateBoardForm onSuccess={handleBoardCreated} />
+                </Modal>
+            )}
+        </PageLayout>
+    );
 }
 
 
-export default GroupPage
+export default GroupDetail

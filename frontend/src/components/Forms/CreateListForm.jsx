@@ -1,5 +1,7 @@
 import { useState } from "react"
 import { useParams } from "react-router-dom";
+import Input from "../ui/Input";
+import Button from "../ui/Button";
 
 
 function CreateListForm({ onSuccess }) {
@@ -40,26 +42,29 @@ function CreateListForm({ onSuccess }) {
 
 
     return (
-        <form onSubmit={handleSubmit} className="create-List-form">
-            <label htmlFor="list-title"><b>title</b></label>
-            <input
-                type="text" 
-                placeholder="Enter List title"
-                value={title}
-                onChange={(e) => setTitle(e.target.value)}
-                maxLength={30}
-                pattern="[A-Za-z0-9, ]+"
-                title="Up to 30 characters: letters, numbers, spaces and commas only"
-                required
-            />     
-            <button type="submit">Create</button>
+        <form onSubmit={handleSubmit} className="space-y-4">
+            <div>
+                <label htmlFor="list-title" className="mb-1 block text-sm font-medium text-gray-700">Title</label>
+                <Input 
+                    id="list-title"
+                    type="text" 
+                    placeholder="Enter List title"
+                    value={title}
+                    onChange={(e) => setTitle(e.target.value)}
+                    maxLength={30}
+                    pattern="[A-Za-z0-9, ]+"
+                    title="Up to 30 characters: letters, numbers, spaces and commas only"
+                    required
+                /> 
+            </div>
+
+            <Button type="submit" className="w-full">Create</Button>
         </form>
         
     )
 
 
 }
-
 
 
 

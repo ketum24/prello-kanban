@@ -1,5 +1,7 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
+import Input from "../ui/Input";
+import Button from "../ui/Button";
 function LoginForm({ onSuccess, redirectTo = "/dashboard" }) {
     const [username, setUsername] = useState("");
     const [password, setPassword] = useState("");
@@ -39,32 +41,35 @@ function LoginForm({ onSuccess, redirectTo = "/dashboard" }) {
     };
 
     return ( 
-        <form onSubmit={handleSubmit}>
-            <label htmlFor="uname"><b>Username</b></label>
-            <input 
-                type="text" 
-                placeholder="Enter Username" 
-                name="uname" 
-                required
-                value={username}
-                onChange={(e) => setUsername(e.target.value)}
-            />
+        <form onSubmit={handleSubmit} className="space-y-4">
+            <div>
+                <label htmlFor="uname" className="mb-1 block text-sm font-medium text-gray-700">Username</label>
+                <Input 
+                    id="uname"
+                    type="text" 
+                    placeholder="Enter Username" 
+                    name="uname" 
+                    required
+                    value={username}
+                    onChange={(e) => setUsername(e.target.value)}
+                />
+            </div>
 
-            <label htmlFor="psw"><b>Password</b></label>
-            <input
-                type="password"
-                placeholder="Enter Password"
-                name="psw"
-                required
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-            />
+            <div>
+                <label htmlFor="psw" className="mb-1 block text-sm font-medium text-gray-700">Password</label>
+                <Input
+                    id="psw"
+                    type="password"
+                    placeholder="Enter Password"
+                    name="psw"
+                    required
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                />
+            </div>
 
-            <button type="submit">Login</button>
-            
+            <Button type="submit" className="w-full">Login</Button>
         </form>
-
-
     )
 }
 

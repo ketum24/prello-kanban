@@ -1,5 +1,7 @@
 import { useState } from "react"
 import { useParams } from "react-router-dom";
+import Input from "../ui/Input";
+import Button from "../ui/Button";
 
 
 function CreateBoardForm({ onSuccess }) {
@@ -36,22 +38,25 @@ function CreateBoardForm({ onSuccess }) {
 
 
     return (
-        <form onSubmit={handleSubmit} classtitle="create-Board-form">
-            <label htmlFor="btitle"><b>title</b></label>
-            <input
-                type="text" 
-                placeholder="Enter Board title"
-                value={title}
-                onChange={(e) => setTitle(e.target.value)}
-            />     
-            <button type="submit">Create</button>
+        <form onSubmit={handleSubmit} className="space-y-4">
+            <div>
+                <label htmlFor="btitle" className="mb-1 block text-sm font-medium text-gray-700">Title</label>
+                <Input
+                    id="btitle"
+                    type="text" 
+                    placeholder="Enter Board title"
+                    value={title}
+                    onChange={(e) => setTitle(e.target.value)}
+                /> 
+            </div>
+
+            <Button type="submit" className="w-full">Create</Button>
         </form>
         
     )
 
 
 }
-
 
 
 

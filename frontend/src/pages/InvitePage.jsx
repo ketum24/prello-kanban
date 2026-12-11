@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
-import { useNavigate, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams } from "react-router-dom";
 import LoginForm from "../components/Forms/LoginForm";
+import PageLayout from "../components/ui/PageLayout";
+import Card from "../components/ui/Card";
 
 const formatError = (detail, fallback) => {
     if (typeof detail === "string") return detail;
@@ -59,18 +61,36 @@ function InvitePage() {
 
     if (!isLoggedIn) {
         return (
-            <div className="invite-page p-6">
-                <p>Log in to join this group.</p>
-                <LoginForm redirectTo={null} onSuccess={() => setIsLoggedIn(true)} />
-            </div>
+            <PageLayout>
+                <div className="mx-auto max-w-md">
+                    <Card className="p-6">
+                        <h1 className="text-lg font-semibold text-gray-900">Join this group</h1>
+                        <p className="mt-1 text-sm text-gray-500">Log in to accept the invite.</p>
+                        <div className="mt-5">
+                            <LoginForm redirectTo={null} onSuccess={() => setIsLoggedIn(true)} />
+                        </div>
+                    </Card>
+                </div>
+            </PageLayout>
         );
     }
 
     return (
-        <div className="invite-page p-6">
-            {joining && <p>Joining group...</p>}
-            {error && <p className="text-red-500 font-bold">{error}</p>}
-        </div>
+        <PageLayout>
+            <div className="mx-auto max-w-md">
+                <Card className="p-6">
+                    {joining && <p className="text-sm text-gray-600">Joining group...</p>}
+                    {error && (
+                        <div>
+                            <p className="text-sm font-medium text-red-600">{error}</p>
+                            <Link to="/dashboard" className="mt-4 inline-block text-sm font-medium text-blue-600 hover:text-blue-700">
+                                Go to dashboard
+                            </Link>
+                        </div>
+                    )}
+                </Card>
+            </div>
+        </PageLayout>
     );
 }
 

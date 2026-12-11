@@ -1,4 +1,6 @@
 import { useState } from "react"
+import Input from "../ui/Input"
+import Button from "../ui/Button"
 
 
 
@@ -39,29 +41,36 @@ function CreateGroupForm({ onSuccess }) {
 
 
     return (
-        <form onSubmit={handleSubmit} className="create-group-form">
-            <label htmlFor="gname"><b>Name</b></label>
-            <input
-                type="text" 
-                placeholder="Enter group name"
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-            />
-            <label htmlFor="description"><b>Description</b></label>
-            <input
-                type="text" 
-                placeholder="Enter description"
-                value={description}
-                onChange={(e) => setDescription(e.target.value)}
-            />            
-            <button type="submit">Create</button>
+        <form onSubmit={handleSubmit} className="space-y-4">
+            <div>
+                <label htmlFor="gname" className="mb-1 block text-sm font-medium text-gray-700">Name</label>
+                <Input
+                    id="gname"
+                    type="text" 
+                    placeholder="Enter group name"
+                    value={name}
+                    onChange={(e) => setName(e.target.value)}
+                />
+            </div>
+
+            <div>
+                <label htmlFor="description" className="mb-1 block text-sm font-medium text-gray-700">Description</label>
+                <Input
+                    id="description"
+                    type="text" 
+                    placeholder="Enter description"
+                    value={description}
+                    onChange={(e) => setDescription(e.target.value)}
+                /> 
+            </div>
+
+            <Button type="submit" className="w-full">Create</Button>
         </form>
         
     )
 
 
 }
-
 
 
 

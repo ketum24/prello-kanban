@@ -11,7 +11,7 @@ function TaskCard({ id, title, index, group}) {
     });
 
     return ( //add task assignee if exists, add task id, ..
-        <div ref={ref} className={`task-card p-3 bg-white rounded-md shadow-xs border border-gray-200 cursor-grab active:cursor-grabbing active:border-2 active:border-blue-600 hover:opacity-90 hover:border-green-600 select-none text-sm text-gray-800 ${isDragging ? 'opacity-50' : ''}`}>
+        <div ref={ref} className={`task-card cursor-grab select-none rounded-lg border border-gray-200 bg-white p-3 text-sm text-gray-800 shadow-sm transition-colors hover:border-blue-300 active:cursor-grabbing ${isDragging ? 'opacity-50' : ''}`}>
             <div>{title}</div>
 
 

@@ -13,8 +13,8 @@ function ListColumn({ id, index, children, title }) {
     });
 
     return (
-        <div ref={sortableRef} className={`w-72 shrink-0 bg-gray-100 rounded-lg p-3 flex flex-col ${isDragging ? 'opacity-50' : ''}`}>
-            <div ref={handleRef} className="cursor-grab active:cursor-grabbing select-none pb-2 font-semibold text-gray-700 capitalize">
+        <div ref={sortableRef} className={`flex w-72 shrink-0 flex-col rounded-xl border border-gray-200 bg-gray-50 p-3 ${isDragging ? 'opacity-50' : ''}`}>
+            <div ref={handleRef} className="cursor-grab select-none pb-3 font-semibold capitalize text-gray-700 active:cursor-grabbing">
                 <h3>{title}</h3>
             </div>
             <div className="task-list min-h-24 flex flex-col gap-2">

@@ -6,6 +6,8 @@ import ListColumn from "../components/Kanban/ListColumn";
 import CreateListForm from "../components/Forms/CreateListForm"
 import CreateTaskForm from "../components/Forms/CreateTaskForm"
 import { useParams } from "react-router-dom";
+import PageLayout from "../components/ui/PageLayout";
+import Modal from "../components/ui/Modal";
 
 // Task ids are namespaced ("task-5") because dnd-kit needs ids unique across
 // lists AND tasks. Resolve which list currently owns a task id.
@@ -264,7 +266,14 @@ export default function Board() {
 
     return (
 
-        <div>
+        <PageLayout wide>
+            <div className="flex items-end justify-between gap-4">
+                <div>
+                    <p className="text-xs font-medium uppercase tracking-wide text-blue-600">Board</p>
+                    <h1 className="mt-1 text-2xl font-semibold tracking-tight text-gray-900">{boardTitle}</h1>
+                </div>
+            </div>
+
             <DragDropProvider
                 onDragStart={(event) => {
                     // Back up BOTH orders. Cancel/rollback restores both, and a
@@ -342,8 +351,7 @@ export default function Board() {
                     }
                 }}
                 >
-                <div className="font-mono flex justify-center align-middle p-5">{boardTitle}</div>
-                <div className="flex flex-wrap gap-4 p-6 overflow-x-auto justify-start items-start">
+                <div className="mt-6 flex items-start gap-4 overflow-x-auto pb-4">
                     {listOrder.map((listId, listIndex) => (
                         <ListColumn key={listId} id={listId} index={listIndex} title={listDatas[listId]?.title}>
                             {taskOrder[listId]?.map((taskId, taskIndex) => {
@@ -357,13 +365,14 @@ export default function Board() {
                                 />
                             )})}
                             
-                            <div className="flex justify-end  p-5 ">
+                            <div className="flex justify-end pt-1">
                                 <button
-                                    className="flex justify-center text-4xl font-semibold  text-gray-500 opacity-80 hover:text-blue-700 hover:animate-none cursor-pointer animate-pulse"
+                                    className="flex h-9 w-full items-center justify-center rounded-lg border border-dashed border-gray-300 text-lg font-medium text-gray-400 transition-colors hover:border-blue-300 hover:text-blue-600"
                                     onClick={() => {
                                         setCreateTaskTargetListId( listId ?? null);
                                         setShowCreateTaskForm(true);
                                     }}
+                                    aria-label="Add task"
                                 >+
                                 </button>   
                             </div>
@@ -371,42 +380,33 @@ export default function Board() {
                         </ListColumn>
                     ))}
 
-                    <div className="flex flex-col justify-evenly gap-4 m-5">
-                        
-                        <button
-                            onClick={() => {
-                                /* 
-                                const newListId = `list-${Date.now()}`;
-                                setTaskOrder({...taskOrder, [newListId]: []});
-                                setListOrder([...listOrder, newListId]); 
-                                */
-                                setShowCreateListForm(true);
+                    <button
+                        onClick={() => {
+                            /* 
+                            const newListId = `list-${Date.now()}`;
+                            setTaskOrder({...taskOrder, [newListId]: []});
+                            setListOrder([...listOrder, newListId]); 
+                            */
+                            setShowCreateListForm(true);
 
-                            }}
-                            className="flex justify-content flex-end border-2 p-2 text-white bg-blue-600 cursor-pointer"
-                        >Add List</button>
-                    </div>
+                        }}
+                        className="flex h-24 w-72 shrink-0 flex-col items-center justify-center gap-1 rounded-xl border border-dashed border-gray-300 text-sm font-medium text-gray-500 transition-colors hover:border-blue-300 hover:text-blue-600"
+                    >+ Add list</button>
 
                 </div>
             </DragDropProvider>
             {showCreateListForm && (
-                <div className="create-list-overlay" onClick={() => setShowCreateListForm(false)}>
-                    <div className="create-list-form-content" onClick={(e) => e.stopPropagation()}>
-                        <button className="close-btn" onClick={() => setShowCreateListForm(false)}>X</button>
-                        <CreateListForm onSuccess={handleListCreated} />
-                    </div>
-                </div>
+                <Modal title="Create a list" onClose={() => setShowCreateListForm(false)}>
+                    <CreateListForm onSuccess={handleListCreated} />
+                </Modal>
             )}
             {showCreateTaskForm && (
-                <div className="create-list-overlay" onClick={() => setShowCreateTaskForm(false)}>
-                    <div className="create-list-form-content" onClick={(e) => e.stopPropagation()}>
-                        <button className="close-btn" onClick={() => setShowCreateTaskForm(false)}>X</button>
-                        <CreateTaskForm onSuccess={handleTaskCreated} listId={createTaskTargetListId} />
-                    </div>
-                </div>
+                <Modal title="Create a task" onClose={() => setShowCreateTaskForm(false)}>
+                    <CreateTaskForm onSuccess={handleTaskCreated} listId={createTaskTargetListId} />
+                </Modal>
             )}
 
-        </div>
+        </PageLayout>
     )
     
 }

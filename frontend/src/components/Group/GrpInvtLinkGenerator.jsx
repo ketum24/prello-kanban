@@ -1,5 +1,7 @@
 import { useState } from "react"
 import { useParams } from "react-router-dom"
+import Input from "../ui/Input"
+import Button from "../ui/Button"
 
 
 
@@ -27,7 +29,8 @@ function GrpInvtLinkGenerator() {
                     setInviteLink(data)
                 } else {
                     const errorData = await response.json().catch(() => null);
-                    alert((errorData?.detail, "Error generating link"));             
+                    const detail = errorData?.detail;
+                    alert(typeof detail === "string" ? detail : (detail ? JSON.stringify(detail) : "Error generating link"));
                 }
             } catch(err) {
                 console.error("Error", err)
@@ -41,18 +44,19 @@ function GrpInvtLinkGenerator() {
 
 
     return (
-        <div>
-            <div className="invite-link-generator-container">
-                <div className="invite-link-generator flex flex-row justify-between m-14 align-middle">
-                    <div className="border-solid border-green-400 border width text-gray-400 bg-white min-w-20 h-4 p-5">{inviteLink}</div>
-                    <button className="invite-btn bg-blue-600 p-4 rounded-xl text-white hover:cursor-pointer"
-                        onClick={() => {
-                            handleGenerate({ "max_uses": 7, "granted_role": "member" });
-                        }}
-                    >New Invite Link</button>
-                    <p className="text-red-500 font-bold text-xs">By default invite links can only be used 7 times at most.</p>
-                </div>
+        <div className="invite-link-generator-container">
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+                <Input readOnly value={inviteLink} placeholder="Generate a link to share with your team" />
+                <Button
+                    className="sm:w-auto"
+                    onClick={() => {
+                        handleGenerate({ "max_uses": 7, "granted_role": "member" });
+                    }}
+                >
+                    New Invite Link
+                </Button>
             </div>
+            <p className="mt-2 text-xs text-gray-500">By default invite links can only be used 7 times at most.</p>
         </div>
     )
 }
