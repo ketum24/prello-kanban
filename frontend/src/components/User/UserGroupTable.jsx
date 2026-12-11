@@ -7,12 +7,21 @@ function UserGroupTable() {
     const [groups, setGroups] = useState([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState(null);
+    const [needsLogin, setNeedsLogin] = useState(false);
     const navigate = useNavigate();
 
     useEffect(() => {
         const fetchJoinedGroups = async () => {
+            const token = localStorage.getItem('accessToken');
+            if (!token) {
+                setNeedsLogin(true);
+                setLoading(false);
+                return;
+            }
+
+            setNeedsLogin(false);
+            setError(null);
             try {
-                const token = localStorage.getItem('accessToken');
                 const response = await fetch(`${import.meta.env.VITE_API_URL}/groups`, {
                     method: 'GET',
                     headers: {
@@ -36,6 +45,8 @@ function UserGroupTable() {
         };
 
         fetchJoinedGroups();
+        window.addEventListener('auth-changed', fetchJoinedGroups);
+        return () => window.removeEventListener('auth-changed', fetchJoinedGroups);
     }, []);
 
     if (loading) {
@@ -44,6 +55,14 @@ function UserGroupTable() {
 
     if (error) {
         return <div className="text-sm text-red-600">{error}</div>;
+    }
+
+    if (needsLogin) {
+        return (
+            <div className="mt-4 rounded-xl border border-dashed border-gray-300 p-8 text-center text-sm text-gray-500">
+                Log in to see your groups.
+            </div>
+        );
     }
 
     return (

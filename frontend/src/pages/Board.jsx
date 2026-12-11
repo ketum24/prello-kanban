@@ -257,11 +257,19 @@ export default function Board() {
 
  
     if (loading) {
-        return <div className="p-6 font-mono text-gray-600">Loading board...</div>;
+        return (
+            <PageLayout wide>
+                <div className="text-sm text-gray-500">Loading board...</div>
+            </PageLayout>
+        );
     }
 
     if (error) {
-        return <div className="p-6 font-mono text-red-600">{error}</div>;
+        return (
+            <PageLayout wide>
+                <div className="rounded-lg bg-red-50 px-4 py-3 text-sm text-red-600">{error}</div>
+            </PageLayout>
+        );
     }
 
     return (

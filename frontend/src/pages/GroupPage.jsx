@@ -14,6 +14,7 @@ function GroupDetail() {
     const [showCreateBoardForm, setShowCreateBoardForm] = useState(false);
     const [refreshKey, setRefreshKey] = useState(0);
     const [error, setError] = useState(null);
+    const [groupName, setGroupName] = useState("");
 
     const handleBoardCreated = () => {
         setShowCreateBoardForm(false);
@@ -47,7 +48,27 @@ function GroupDetail() {
             }
         };
 
+        const fetchGroup = async () => {
+            try {
+                const token = localStorage.getItem('accessToken');
+                const response = await fetch(`${import.meta.env.VITE_API_URL}/groups/${group_id}`, {
+                    method: 'GET',
+                    headers: {
+                        'Authorization': `Bearer ${token}`,
+                        'Content-Type': 'application/json'
+                    }
+                });
+                if (response.ok) {
+                    const data = await response.json();
+                    setGroupName(data.name);
+                }
+            } catch (err) {
+                console.error("Error fetching group:", err);
+            }
+        };
+
         fetchRole();
+        fetchGroup();
     }, [group_id]);
 
     return (
@@ -56,7 +77,7 @@ function GroupDetail() {
             <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
                 <div>
                     <p className="text-xs font-medium uppercase tracking-wide text-blue-600">Group</p>
-                    <h1 className="mt-1 text-2xl font-semibold tracking-tight text-gray-900">Group {group_id}</h1>
+                    <h1 className="mt-1 text-2xl font-semibold tracking-tight text-gray-900">{groupName || `Group ${group_id}`}</h1>
                     {isAdmin && (
                         <span className="mt-2 inline-flex rounded-full bg-blue-50 px-2 py-1 text-xs font-medium text-blue-700">
                             You are an admin

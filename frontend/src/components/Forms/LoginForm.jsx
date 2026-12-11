@@ -25,6 +25,7 @@ function LoginForm({ onSuccess, redirectTo = "/dashboard" }) {
                 const data = await response.json();
                 const token = data.access_token;
                 localStorage.setItem('accessToken', token);
+                window.dispatchEvent(new Event('auth-changed'));
                 
                 alert("You are now logged in!")
                 setUsername("");
