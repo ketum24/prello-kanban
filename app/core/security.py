@@ -17,6 +17,7 @@ env_path = Path(__file__).resolve().parent.parent.parent / '.env'
 load_dotenv(dotenv_path=env_path)
 SECRET_KEY = os.getenv('SECRET_KEY')
 ALGORITHM = os.getenv('ALGORITHM')
+PUBLIC_WEB_URL = os.getenv('PRELLO_PUBLIC_WEB_URL', 'http://localhost:5173').rstrip('/')
 
 
 def pw_hasher(password):

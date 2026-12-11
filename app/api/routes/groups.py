@@ -6,7 +6,7 @@ from app.schemas.group import GroupCreate, GroupRead, GroupUpdate
 from app.core.db import get_db
 from app.api.deps import get_current_user
 from app import crud
-from app.core.security import generate_url_code
+from app.core.security import generate_url_code, PUBLIC_WEB_URL
 from app.schemas.member import MemberCreate, GroupRole
 from app.schemas.invite import GenerateCode
 
@@ -134,7 +134,7 @@ async def create_invite_link(
         await db.commit()
         await db.refresh(new_invite)
 
-        return f"https://localhost:8000/invite/{url_code}"
+        return f"{PUBLIC_WEB_URL}/invite/{url_code}"
 
 
 
