@@ -25,7 +25,7 @@ def pw_hasher(password):
 
 
 def create_token(payload_data: dict):
-    expire = datetime.now(timezone.utc) + timedelta(minutes=15)
+    expire = datetime.now(timezone.utc) + timedelta(hours=8)
 
     to_encode = payload_data.copy()
     to_encode.update({'exp': expire, 'iat': datetime.now(timezone.utc)})
