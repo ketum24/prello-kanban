@@ -9,6 +9,7 @@ from app import crud
 from app.core.security import generate_url_code, PUBLIC_WEB_URL
 from app.schemas.member import MemberCreate, GroupRole
 from app.schemas.invite import GenerateCode
+from datetime import datetime, timedelta, timezone
 
 
 router = APIRouter()
@@ -128,6 +129,7 @@ async def create_invite_link(
             created_by=current_user.id,
             granted_role=payload.granted_role,
             max_uses=payload.max_uses,
+            expires_at=datetime.now(timezone.utc).replace(tzinfo=None) + timedelta(days=7),
         )
 
         db.add(new_invite)
