@@ -1,6 +1,9 @@
 import { useState } from "react";
 import CreateGroupForm from "../components/Forms/CreateGroupForm";
 import UserGroupTable from "../components/User/UserGroupTable";
+import PageLayout from "../components/ui/PageLayout";
+import Button from "../components/ui/Button";
+import Modal from "../components/ui/Modal";
 
 function DashBoard() {
     const [showCreateGroupForm, setShowCreateGroupForm] = useState(false);
@@ -12,31 +15,27 @@ function DashBoard() {
     };
 
     return (
-        <div className="user-dashboard">
-            <div className="dashboard-header">
-                <h1>Dashboard</h1>
-                <p>Here you can create new groups, view your group list and tasks assigned to you.</p>
-                <button
-                    className="show-create-group-btn"
-                    onClick={() => setShowCreateGroupForm(true)}
-                >
-                    Create new group
-                </button>
+        <PageLayout>
+            <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+                <div>
+                    <h1 className="text-2xl font-semibold tracking-tight text-gray-900">Dashboard</h1>
+                    <p className="mt-1 text-sm text-gray-500">
+                        Here you can create new groups, view your group list and tasks assigned to you.
+                    </p>
+                </div>
+                <Button onClick={() => setShowCreateGroupForm(true)}>Create new group</Button>
+            </div>
+
+            <div className="mt-8">
+                <UserGroupTable key={refreshKey} />
             </div>
 
             {showCreateGroupForm && (
-                <div className="create-group-overlay" onClick={() => setShowCreateGroupForm(false)}>
-                    <div className="create-group-form-content" onClick={(e) => e.stopPropagation()}>
-                        <button className="close-btn" onClick={() => setShowCreateGroupForm(false)}>X</button>
-                        <CreateGroupForm onSuccess={handleGroupCreated} />
-                    </div>
-                </div>
+                <Modal title="Create a group" onClose={() => setShowCreateGroupForm(false)}>
+                    <CreateGroupForm onSuccess={handleGroupCreated} />
+                </Modal>
             )}
-            
-            <div className="dashboard-content">
-                <UserGroupTable key={refreshKey} />
-            </div>
-        </div>
+        </PageLayout>
     );
 }
 

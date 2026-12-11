@@ -1,5 +1,7 @@
 import { useEffect, useState } from "react";
 import { useNavigate} from 'react-router-dom';
+import Card from "../ui/Card";
+import Button from "../ui/Button";
 
 function UserGroupTable() {
     const [groups, setGroups] = useState([]);
@@ -37,45 +39,43 @@ function UserGroupTable() {
     }, []);
 
     if (loading) {
-        return <div className="group-list-loading">Loading groups...</div>;
+        return <div className="text-sm text-gray-500">Loading groups...</div>;
     }
 
     if (error) {
-        return <div className="group-list-error">{error}</div>;
+        return <div className="text-sm text-red-600">{error}</div>;
     }
 
     return (
-        <div className="group-list-container">
-            <h2>Joined Groups</h2>
+        <div>
+            <div className="flex items-center justify-between">
+                <h2 className="text-lg font-semibold text-gray-900">Joined groups</h2>
+                <span className="text-sm text-gray-500">{groups.length} total</span>
+            </div>
+
             {groups.length === 0 ? (
-                <p>No groups found. Create or join a group to get started!</p>
+                <div className="mt-4 rounded-xl border border-dashed border-gray-300 p-8 text-center text-sm text-gray-500">
+                    No groups found. Create or join a group to get started!
+                </div>
             ) : (
-                <table className="group-list-table">
-                    <thead>
-                        <tr>
-                            <th>#</th>
-                            <th>Group Name</th>
-                            <th>Description</th>
-                            <th>Members</th>
-                            <th>Actions</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {groups.map((group) => (
-                            <tr key={group.id}>
-                                <td>{group.id}</td>
-                                <td><strong>{group.name}</strong></td>
-                                <td>{group.description}</td>
-                                <td>{group.members ? group.members.length : 0}</td>
-                                <td>
-                                    <button className="view-group-btn border-2 p-2 border-green-300 border-solid" onClick={() => navigate('/groups/' + group.id)}>
-                                        View
-                                    </button>
-                                </td>
-                            </tr>
-                        ))}
-                    </tbody>
-                </table>
+                <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                    {groups.map((group) => (
+                        <Card key={group.id} className="flex flex-col justify-between p-5">
+                            <div>
+                                <div className="flex items-start justify-between gap-3">
+                                    <h3 className="text-base font-semibold text-gray-900">{group.name}</h3>
+                                    <span className="shrink-0 rounded-full bg-blue-50 px-2 py-1 text-xs font-medium text-blue-700">
+                                        {group.members ? group.members.length : 0} members
+                                    </span>
+                                </div>
+                                <p className="mt-2 line-clamp-2 text-sm text-gray-600">{group.description}</p>
+                            </div>
+                            <Button className="mt-5 w-full" onClick={() => navigate('/groups/' + group.id)}>
+                                View group
+                            </Button>
+                        </Card>
+                    ))}
+                </div>
             )}
         </div>
     );
