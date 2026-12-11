@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-function LoginForm({ onSuccess }) {
+function LoginForm({ onSuccess, redirectTo = "/dashboard" }) {
     const [username, setUsername] = useState("");
     const [password, setPassword] = useState("");
     const navigate = useNavigate();
@@ -28,7 +28,7 @@ function LoginForm({ onSuccess }) {
                 setUsername("");
                 setPassword("");
                 if (onSuccess) onSuccess();
-                navigate("/dashboard");
+                if (redirectTo) navigate(redirectTo);
             } else {
                 alert("Error");
             }
