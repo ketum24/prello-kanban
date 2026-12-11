@@ -6,7 +6,7 @@ from app.schemas.reorder import TaskReorderRequest
 from app.schemas.task import TaskCreate, TaskRead, TaskUpdate
 from app.schemas.member import GroupRole
 from app.core.db import get_db
-from app.api.deps import get_current_user
+from app.api.deps import get_current_user, require_editor
 from app import crud
 from typing import List as TypingList
 
@@ -42,6 +42,8 @@ async def create_task(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Access denied."
         )
+
+    require_editor(member)
 
     # Ensure list_id matches URL path parameter
     if task_data.list_id != list_id:
@@ -197,6 +199,9 @@ async def reorder_tasks(payload: TaskReorderRequest,
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Access denied."
         )
+
+    require_editor(member)
+
     # Move/renumber the tasks that now live in the target list.
     for index, task_id in enumerate(payload.task_ids):
         stmt = (

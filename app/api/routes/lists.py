@@ -6,7 +6,7 @@ from typing import List as TypingList
 from app.models import User, List
 from app.schemas.list import ListCreate, ListRead
 from app.core.db import get_db
-from app.api.deps import get_current_user
+from app.api.deps import get_current_user, require_editor
 from app import crud
 from app.schemas.reorder import ListReorderRequest
 
@@ -34,6 +34,8 @@ async def create_list(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Access denied."
         )
+
+    require_editor(member)
 
     # Ensure list_data.board_id matches route parameter
     if list_data.board_id != board_id:
@@ -120,6 +122,28 @@ async def reorder_lists(board_id: int,
                         payload: ListReorderRequest, 
                         db: AsyncSession = Depends(get_db), 
                         current_user: User = Depends(get_current_user)):
+    board = await crud.get_board(db, board_id=board_id)
+    if not board:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Board not found."
+        )
+
+    member = await crud.get_member(db, group_id=board.group_id, user_id=current_user.id)
+    if not member:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Access denied."
+        )
+
+    require_editor(member)
+
+    if payload.board_id != board_id:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="board_id in body must match board_id in URL."
+        )
+
     for index, list_id in enumerate(payload.list_ids):
         stmt = (
             update(List)

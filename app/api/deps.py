@@ -7,6 +7,7 @@ from app.core.security import password_hash, oauth2_scheme, SECRET_KEY, ALGORITH
 from app.core.db import get_db
 import jwt
 from app.crud import get_user_by_id
+from app.schemas.member import GroupRole
 from typing import Annotated
 
 
@@ -15,6 +16,15 @@ from typing import Annotated
 
 def verify_pw(password, hashed_password):
     return password_hash.verify(password, hashed_password)
+
+
+def require_editor(member):
+    if not member or member.role not in (GroupRole.ADMIN, GroupRole.MEMBER):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Access denied."
+        )
+    return member
 
 
 async def get_current_user(token: str = Depends(oauth2_scheme), db: AsyncSession = Depends(get_db)):
