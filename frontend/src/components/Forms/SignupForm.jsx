@@ -1,12 +1,17 @@
 import { useState } from 'react';
 import Input from '../ui/Input';
 import Button from '../ui/Button';
+import { validateEmail, validatePassword, validateUsername } from '../../lib/validation';
 
 
 function SignupForm() {
     const [username, setUsername] = useState("");
     const [email, setEmail] = useState("");
     const [password, setPassword] = useState("");
+
+    const usernameError = validateUsername(username);
+    const emailError = validateEmail(email);
+    const passwordError = validatePassword(password);
 
     const handleSubmit = async (e) => {
         e.preventDefault();
@@ -50,9 +55,16 @@ function SignupForm() {
                     placeholder="Enter Username" 
                     name="uname" 
                     required
+                    minLength={6}
+                    maxLength={30}
                     value={username}
                     onChange={(e) => setUsername(e.target.value)}
+                    aria-invalid={Boolean(usernameError)}
+                    aria-describedby="uname-hint"
                 />
+                <p id="uname-hint" className={`mt-1 text-xs ${username && usernameError ? "text-red-600" : "text-gray-500"}`}>
+                    {username && usernameError ? usernameError : "6-30 characters, letters, numbers or underscores."}
+                </p>
             </div>
 
             <div>
@@ -65,7 +77,12 @@ function SignupForm() {
                     required
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
+                    aria-invalid={Boolean(emailError)}
+                    aria-describedby="email-hint"
                 />
+                <p id="email-hint" className={`mt-1 text-xs ${email && emailError ? "text-red-600" : "text-gray-500"}`}>
+                    {email && emailError ? emailError : "We'll use this to identify your account."}
+                </p>
             </div>
 
             <div>
@@ -76,9 +93,16 @@ function SignupForm() {
                     placeholder="Enter Password"
                     name="psw"
                     required
+                    minLength={8}
+                    maxLength={100}
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
+                    aria-invalid={Boolean(passwordError)}
+                    aria-describedby="psw-hint"
                 />
+                <p id="psw-hint" className={`mt-1 text-xs ${password && passwordError ? "text-red-600" : "text-gray-500"}`}>
+                    {password && passwordError ? passwordError : "8-100 characters."}
+                </p>
             </div>
 
             <Button type="submit" className="w-full">Signup</Button>
