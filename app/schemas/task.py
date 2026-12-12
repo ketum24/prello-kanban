@@ -1,7 +1,13 @@
 from pydantic import BaseModel, Field, ConfigDict, field_validator, model_validator
 
-from datetime import datetime
+from datetime import datetime, timezone
 from typing import Optional, List
+
+
+def as_naive_utc(value):
+    if value is not None and value.tzinfo is not None:
+        return value.astimezone(timezone.utc).replace(tzinfo=None)
+    return value
 
 
 class TaskBase(BaseModel):
@@ -24,6 +30,11 @@ class TaskBase(BaseModel):
 class TaskCreate(TaskBase):
     created_by_id: Optional[int] = None
     due_date: Optional[datetime] = None
+
+    @field_validator("due_date")
+    @classmethod
+    def normalize_due_date(cls, value):
+        return as_naive_utc(value)
 
 
 class TaskRead(TaskCreate):
@@ -60,3 +71,8 @@ class TaskUpdate(BaseModel):
     list_id: Optional[int] = None
     assigned_to_id: Optional[int] = None
     completed_at: Optional[datetime] = None
+
+    @field_validator("completed_at")
+    @classmethod
+    def normalize_completed_at(cls, value):
+        return as_naive_utc(value)
