@@ -2,10 +2,14 @@ import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import Input from "../ui/Input";
 import Button from "../ui/Button";
+import { validatePassword, validateUsername } from "../../lib/validation";
 function LoginForm({ onSuccess, redirectTo = "/dashboard" }) {
     const [username, setUsername] = useState("");
     const [password, setPassword] = useState("");
     const navigate = useNavigate();
+
+    const usernameError = validateUsername(username);
+    const passwordError = validatePassword(password);
 
     const handleSubmit = async (e) => {
         e.preventDefault();
@@ -53,7 +57,12 @@ function LoginForm({ onSuccess, redirectTo = "/dashboard" }) {
                     required
                     value={username}
                     onChange={(e) => setUsername(e.target.value)}
+                    aria-invalid={Boolean(usernameError)}
+                    aria-describedby="uname-hint"
                 />
+                <p id="uname-hint" className={`mt-1 text-xs ${username && usernameError ? "text-red-600" : "text-gray-500"}`}>
+                    {username && usernameError ? usernameError : "6-30 characters, letters, numbers or underscores."}
+                </p>
             </div>
 
             <div>
@@ -66,7 +75,12 @@ function LoginForm({ onSuccess, redirectTo = "/dashboard" }) {
                     required
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
+                    aria-invalid={Boolean(passwordError)}
+                    aria-describedby="psw-hint"
                 />
+                <p id="psw-hint" className={`mt-1 text-xs ${password && passwordError ? "text-red-600" : "text-gray-500"}`}>
+                    {password && passwordError ? passwordError : "At least 8 characters."}
+                </p>
             </div>
 
             <Button type="submit" className="w-full">Login</Button>
