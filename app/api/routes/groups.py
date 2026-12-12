@@ -81,7 +81,6 @@ async def get_group(
             detail="Group not found"
         )
 
-    await db.refresh(target_group, attribute_names=["members", "boards"])
     return target_group
 
 

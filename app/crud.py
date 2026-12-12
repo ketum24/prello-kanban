@@ -85,7 +85,10 @@ async def get_group_by_id(db: AsyncSession, group_id: int):
     stmt = (
         select(Group)
         .where(Group.id == group_id)
-        .options(selectinload(Group.members), selectinload(Group.boards))
+        .options(
+            selectinload(Group.members),
+            selectinload(Group.boards).selectinload(Board.lists).selectinload(List.tasks),
+        )
         .execution_options(populate_existing=True)
     )
     result = await db.execute(stmt)
