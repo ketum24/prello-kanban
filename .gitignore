@@ -8,3 +8,16 @@ wheels/
 
 # Virtual environments
 .venv
+.env
+
+
+*.db
+*.sqlite
+
+# Node / React
+node_modules/
+frontend/dist/
+frontend/.env.local
+
+# files
+dev-plans-n-drafts.txt
