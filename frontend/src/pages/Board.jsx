@@ -414,7 +414,7 @@ export default function Board() {
             )}
             {showCreateTaskForm && (
                 <Modal title="Create a task" onClose={() => setShowCreateTaskForm(false)}>
-                    <CreateTaskForm onSuccess={handleTaskCreated} listId={createTaskTargetListId} />
+                    <CreateTaskForm onSuccess={handleTaskCreated} listId={createTaskTargetListId} groupId={group_id} />
                 </Modal>
             )}
 

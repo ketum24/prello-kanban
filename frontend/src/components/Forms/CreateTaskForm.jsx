@@ -1,6 +1,7 @@
 import { useState } from "react"
 import Input from "../ui/Input";
 import Button from "../ui/Button";
+import useGroupMembers from "../../hooks/useGroupMembers";
 
 // Mirrors app/schemas/task.py so the browser blocks what the API would reject:
 // title   5-50 chars, letters/numbers/spaces/commas
@@ -12,9 +13,11 @@ const formatError = (detail, fallback) => {
     return fallback;
 };
 
-function CreateTaskForm({ onSuccess, listId }) {
+function CreateTaskForm({ onSuccess, listId, groupId }) {
     const [title, setTitle] = useState("");
     const [description, setDescription] = useState("");
+    const [assignedToId, setAssignedToId] = useState("");
+    const { members, loading: membersLoading, error: membersError } = useGroupMembers(groupId);
 
     const handleSubmit = async (e) => {
         e.preventDefault();
@@ -26,6 +29,7 @@ function CreateTaskForm({ onSuccess, listId }) {
             title,
             description,
             list_id: Number(listId),
+            assigned_to_id: assignedToId === "" ? null : Number(assignedToId),
         };
 
         try {
@@ -91,6 +95,27 @@ function CreateTaskForm({ onSuccess, listId }) {
                 <small className="mt-1 block text-xs text-gray-500">
                     5-250 characters. No apostrophes, hyphens or line breaks.
                 </small>
+            </div>
+
+            <div>
+                <label htmlFor="task-assignee" className="mb-1 block text-sm font-medium text-gray-700">Assignee</label>
+                <select
+                    id="task-assignee"
+                    className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-200 disabled:bg-gray-50 disabled:text-gray-400"
+                    value={assignedToId}
+                    onChange={(e) => setAssignedToId(e.target.value)}
+                    disabled={membersLoading}
+                >
+                    <option value="">Unassigned</option>
+                    {members.map((member) => (
+                        <option key={member.user_id} value={member.user_id}>
+                            {member.username}
+                        </option>
+                    ))}
+                </select>
+                {membersError && (
+                    <small className="mt-1 block text-xs text-red-600">{membersError}</small>
+                )}
             </div>
 
             <Button type="submit" className="w-full">Create Task</Button>
