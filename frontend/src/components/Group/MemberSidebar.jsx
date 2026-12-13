@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import useGroupMembers from "../../hooks/useGroupMembers";
 
 const roleStyles = {
     admin: "bg-blue-50 text-blue-700",
@@ -7,48 +7,7 @@ const roleStyles = {
 };
 
 function MemberSidebar({ groupId }) {
-    const [members, setMembers] = useState([]);
-    const [loading, setLoading] = useState(true);
-    const [error, setError] = useState(null);
-
-    useEffect(() => {
-        const controller = new AbortController();
-
-        const fetchMembers = async () => {
-            setLoading(true);
-            setError(null);
-
-            try {
-                const token = localStorage.getItem("accessToken");
-                const response = await fetch(`${import.meta.env.VITE_API_URL}/groups/${groupId}/members`, {
-                    method: "GET",
-                    headers: {
-                        "Authorization": `Bearer ${token}`,
-                    },
-                    signal: controller.signal,
-                });
-
-                if (!response.ok) {
-                    setError("Could not load members.");
-                    return;
-                }
-
-                setMembers(await response.json());
-            } catch (err) {
-                if (err.name !== "AbortError") {
-                    setError("Could not load members.");
-                }
-            } finally {
-                if (!controller.signal.aborted) {
-                    setLoading(false);
-                }
-            }
-        };
-
-        fetchMembers();
-
-        return () => controller.abort();
-    }, [groupId]);
+    const { members, loading, error } = useGroupMembers(groupId);
 
     return (
         <aside className="hidden w-64 shrink-0 lg:block">

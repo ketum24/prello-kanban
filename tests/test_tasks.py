@@ -18,6 +18,14 @@ async def other_user(db_session):
     return user
 
 
+async def login_as(client, username):
+    login_resp = await client.post(
+        "/auth/login",
+        data={"username": username, "password": "securepass123"},
+    )
+    client.headers.update({"Authorization": f"Bearer {login_resp.json()['access_token']}"})
+
+
 @pytest.fixture(scope="function")
 async def add_test_member(mock_group, other_user, db_session):
     member = Member(group_id=mock_group.id, user_id=other_user.id, role="member")
@@ -34,11 +42,6 @@ async def add_test_viewer(mock_group, other_user, db_session):
     await db_session.commit()
     await db_session.refresh(member)
     return member
-
-
-async def count_tasks(db_session):
-    result = await db_session.execute(select(func.count()).select_from(Task))
-    return result.scalar()
 
 
 @pytest.fixture(scope="function")
@@ -193,7 +196,8 @@ async def test_create_task_with_outsider_assignee_is_rejected(
 
     assert response.status_code == 400
     assert response.json()["detail"] == "Assignee must be a member of this group."
-    assert await count_tasks(db_session) == 0
+    result = await db_session.execute(select(func.count()).select_from(Task))
+    assert result.scalar() == 0
 
 
 @pytest.mark.asyncio
@@ -249,6 +253,75 @@ async def test_patch_task_assignee_to_member_and_back_to_null(
     )
     assert clear_resp.status_code == 200
     assert clear_resp.json()["assigned_to_id"] is None
+
+
+@pytest.mark.asyncio
+async def test_member_editor_can_create_assigned_task(
+    mock_group, mock_list, add_test_admin, other_user, db_session, auth_client
+):
+    db_session.add(Member(group_id=mock_group.id, user_id=other_user.id, role="member"))
+    await db_session.commit()
+    await login_as(auth_client, "otheruser")
+
+    task_data = {
+        "title": "Assigned by member",
+        "description": "Task description",
+        "list_id": mock_list.id,
+        "assigned_to_id": other_user.id,
+    }
+
+    response = await auth_client.post(f"/lists/{mock_list.id}/tasks", json=task_data)
+
+    assert response.status_code == 201
+    assert response.json()["assigned_to_id"] == other_user.id
+
+
+@pytest.mark.asyncio
+async def test_viewer_cannot_change_assignee(
+    mock_group, mock_list, add_test_admin, add_test_viewer, other_user, auth_client, registered_user
+):
+    task_data = {
+        "title": "Task to reassign",
+        "description": "Task description",
+        "list_id": mock_list.id,
+        "assigned_to_id": registered_user.id,
+    }
+    create_resp = await auth_client.post(f"/lists/{mock_list.id}/tasks", json=task_data)
+    assert create_resp.status_code == 201
+    task_id = create_resp.json()["id"]
+
+    await login_as(auth_client, "otheruser")
+
+    response = await auth_client.patch(
+        f"/lists/{mock_list.id}/tasks/{task_id}",
+        json={"assigned_to_id": registered_user.id},
+    )
+
+    # Pre-existing 401-vs-403 quirk, tracked separately (see spec non-goals).
+    assert response.status_code == 401
+
+
+@pytest.mark.asyncio
+async def test_patch_task_assignee_to_viewer_succeeds(
+    mock_group, mock_list, add_test_admin, add_test_viewer, other_user, auth_client
+):
+    task_data = {
+        "title": "Task to reassign",
+        "description": "Task description",
+        "list_id": mock_list.id,
+        "assigned_to_id": None,
+    }
+    create_resp = await auth_client.post(f"/lists/{mock_list.id}/tasks", json=task_data)
+    assert create_resp.status_code == 201
+    task_id = create_resp.json()["id"]
+
+    response = await auth_client.patch(
+        f"/lists/{mock_list.id}/tasks/{task_id}",
+        json={"assigned_to_id": other_user.id},
+    )
+
+    assert response.status_code == 200
+    assert response.json()["assigned_to_id"] == other_user.id
 
 
 @pytest.mark.asyncio

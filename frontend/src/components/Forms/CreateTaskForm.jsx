@@ -1,6 +1,7 @@
-import { useEffect, useState } from "react"
+import { useState } from "react"
 import Input from "../ui/Input";
 import Button from "../ui/Button";
+import useGroupMembers from "../../hooks/useGroupMembers";
 
 // Mirrors app/schemas/task.py so the browser blocks what the API would reject:
 // title   5-50 chars, letters/numbers/spaces/commas
@@ -16,43 +17,7 @@ function CreateTaskForm({ onSuccess, listId, groupId }) {
     const [title, setTitle] = useState("");
     const [description, setDescription] = useState("");
     const [assignedToId, setAssignedToId] = useState("");
-    const [members, setMembers] = useState([]);
-    const [membersLoading, setMembersLoading] = useState(Boolean(groupId));
-
-    useEffect(() => {
-        if (!groupId) return;
-
-        const controller = new AbortController();
-
-        const fetchMembers = async () => {
-            try {
-                const token = localStorage.getItem("accessToken");
-                const response = await fetch(`${import.meta.env.VITE_API_URL}/groups/${groupId}/members`, {
-                    method: "GET",
-                    headers: {
-                        "Authorization": `Bearer ${token}`,
-                    },
-                    signal: controller.signal,
-                });
-
-                if (response.ok) {
-                    setMembers(await response.json());
-                }
-            } catch (error) {
-                if (error.name !== "AbortError") {
-                    console.error("Error loading members:", error);
-                }
-            } finally {
-                if (!controller.signal.aborted) {
-                    setMembersLoading(false);
-                }
-            }
-        };
-
-        fetchMembers();
-
-        return () => controller.abort();
-    }, [groupId]);
+    const { members, loading: membersLoading, error: membersError } = useGroupMembers(groupId);
 
     const handleSubmit = async (e) => {
         e.preventDefault();
@@ -148,6 +113,9 @@ function CreateTaskForm({ onSuccess, listId, groupId }) {
                         </option>
                     ))}
                 </select>
+                {membersError && (
+                    <small className="mt-1 block text-xs text-red-600">{membersError}</small>
+                )}
             </div>
 
             <Button type="submit" className="w-full">Create Task</Button>

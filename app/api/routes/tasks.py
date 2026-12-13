@@ -58,14 +58,14 @@ async def create_task(
 
     require_editor(member)
 
-    await validate_assignee(db, group_id=board.group_id, assigned_to_id=task_data.assigned_to_id)
-
     # Ensure list_id matches URL path parameter
     if task_data.list_id != list_id:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="list_id in body must match list_id in URL."
         )
+
+    await validate_assignee(db, group_id=board.group_id, assigned_to_id=task_data.assigned_to_id)
     
     task_data.created_by_id = current_user.id
 
