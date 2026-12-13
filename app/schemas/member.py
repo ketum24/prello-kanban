@@ -32,4 +32,11 @@ class MemberUpdate(BaseModel):
     role: Optional[GroupRole] = Field(default=None)
 
 
+class MemberListItem(BaseModel):
+    user_id: int
+    username: str
+    role: GroupRole
+    joined_at: datetime
+
+
 
