@@ -1,4 +1,4 @@
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import Input from "../ui/Input";
 import Button from "../ui/Button";
 
@@ -12,9 +12,47 @@ const formatError = (detail, fallback) => {
     return fallback;
 };
 
-function CreateTaskForm({ onSuccess, listId }) {
+function CreateTaskForm({ onSuccess, listId, groupId }) {
     const [title, setTitle] = useState("");
     const [description, setDescription] = useState("");
+    const [assignedToId, setAssignedToId] = useState("");
+    const [members, setMembers] = useState([]);
+    const [membersLoading, setMembersLoading] = useState(Boolean(groupId));
+
+    useEffect(() => {
+        if (!groupId) return;
+
+        const controller = new AbortController();
+
+        const fetchMembers = async () => {
+            try {
+                const token = localStorage.getItem("accessToken");
+                const response = await fetch(`${import.meta.env.VITE_API_URL}/groups/${groupId}/members`, {
+                    method: "GET",
+                    headers: {
+                        "Authorization": `Bearer ${token}`,
+                    },
+                    signal: controller.signal,
+                });
+
+                if (response.ok) {
+                    setMembers(await response.json());
+                }
+            } catch (error) {
+                if (error.name !== "AbortError") {
+                    console.error("Error loading members:", error);
+                }
+            } finally {
+                if (!controller.signal.aborted) {
+                    setMembersLoading(false);
+                }
+            }
+        };
+
+        fetchMembers();
+
+        return () => controller.abort();
+    }, [groupId]);
 
     const handleSubmit = async (e) => {
         e.preventDefault();
@@ -26,6 +64,7 @@ function CreateTaskForm({ onSuccess, listId }) {
             title,
             description,
             list_id: Number(listId),
+            assigned_to_id: assignedToId === "" ? null : Number(assignedToId),
         };
 
         try {
@@ -91,6 +130,24 @@ function CreateTaskForm({ onSuccess, listId }) {
                 <small className="mt-1 block text-xs text-gray-500">
                     5-250 characters. No apostrophes, hyphens or line breaks.
                 </small>
+            </div>
+
+            <div>
+                <label htmlFor="task-assignee" className="mb-1 block text-sm font-medium text-gray-700">Assignee</label>
+                <select
+                    id="task-assignee"
+                    className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-200 disabled:bg-gray-50 disabled:text-gray-400"
+                    value={assignedToId}
+                    onChange={(e) => setAssignedToId(e.target.value)}
+                    disabled={membersLoading}
+                >
+                    <option value="">Unassigned</option>
+                    {members.map((member) => (
+                        <option key={member.user_id} value={member.user_id}>
+                            {member.username}
+                        </option>
+                    ))}
+                </select>
             </div>
 
             <Button type="submit" className="w-full">Create Task</Button>

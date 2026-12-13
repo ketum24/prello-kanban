@@ -12,6 +12,19 @@ from typing import List as TypingList
 
 router = APIRouter()
 
+
+async def validate_assignee(db: AsyncSession, group_id: int, assigned_to_id: int | None):
+    if assigned_to_id is None:
+        return
+
+    assignee = await crud.get_member(db, group_id=group_id, user_id=assigned_to_id)
+    if not assignee:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Assignee must be a member of this group."
+        )
+
+
 @router.post('/lists/{list_id}/tasks', response_model=TaskRead, status_code=status.HTTP_201_CREATED)
 async def create_task(
     list_id: int,
@@ -44,6 +57,8 @@ async def create_task(
         )
 
     require_editor(member)
+
+    await validate_assignee(db, group_id=board.group_id, assigned_to_id=task_data.assigned_to_id)
 
     # Ensure list_id matches URL path parameter
     if task_data.list_id != list_id:
@@ -182,6 +197,8 @@ async def patch_task(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Task not found in this list."
         )
+
+    await validate_assignee(db, group_id=board.group_id, assigned_to_id=new_data.assigned_to_id)
 
     task_update = await crud.update_task(db, task_data=new_data, task_id=task_id)
     return task_update
