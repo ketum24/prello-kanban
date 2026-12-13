@@ -21,3 +21,12 @@ frontend/.env.local
 
 # files
 dev-plans-n-drafts.txt
+.scratch/
+.pytest_cache/
+
+# agent tooling (four copies of the same files)
+.agents/
+.claude/skills/
+skills/
+.hermes/
+skills-lock.json
