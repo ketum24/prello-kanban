@@ -8,6 +8,7 @@ import CreateTaskForm from "../components/Forms/CreateTaskForm"
 import { useParams } from "react-router-dom";
 import PageLayout from "../components/ui/PageLayout";
 import Modal from "../components/ui/Modal";
+import MemberSidebar from "../components/Group/MemberSidebar";
 
 // Task ids are namespaced ("task-5") because dnd-kit needs ids unique across
 // lists AND tasks. Resolve which list currently owns a task id.
@@ -359,7 +360,8 @@ export default function Board() {
                     }
                 }}
                 >
-                <div className="mt-6 flex items-start gap-4 overflow-x-auto pb-4">
+                <div className="mt-6 flex items-start gap-6">
+                    <div className="flex min-w-0 flex-1 items-start gap-4 overflow-x-auto pb-4">
                     {listOrder.map((listId, listIndex) => (
                         <ListColumn key={listId} id={listId} index={listIndex} title={listDatas[listId]?.title}>
                             {taskOrder[listId]?.map((taskId, taskIndex) => {
@@ -401,6 +403,8 @@ export default function Board() {
                         className="flex h-24 w-72 shrink-0 flex-col items-center justify-center gap-1 rounded-xl border border-dashed border-gray-300 text-sm font-medium text-gray-500 transition-colors hover:border-blue-300 hover:text-blue-600"
                     >+ Add list</button>
 
+                    </div>
+                    <MemberSidebar groupId={group_id} />
                 </div>
             </DragDropProvider>
             {showCreateListForm && (

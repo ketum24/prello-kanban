@@ -154,6 +154,17 @@ async def get_member(db: AsyncSession, group_id: int, user_id: int):
     result = await db.execute(stmt)
     return result.scalars().first()
 
+
+async def get_group_members(db: AsyncSession, group_id: int):
+    stmt = (
+        select(Member)
+        .where(Member.group_id == group_id)
+        .options(selectinload(Member.user))
+        .order_by(Member.joined_at, Member.user_id)
+    )
+    result = await db.execute(stmt)
+    return result.scalars().all()
+
 # returning names of the members instead of ids might be better design choice
 
 
