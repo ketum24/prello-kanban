@@ -5,10 +5,12 @@ import { useEffect, useRef, useState } from "react";
 import ListColumn from "../components/Kanban/ListColumn";
 import CreateListForm from "../components/Forms/CreateListForm"
 import CreateTaskForm from "../components/Forms/CreateTaskForm"
+import EditTaskForm from "../components/Forms/EditTaskForm"
 import { useParams } from "react-router-dom";
 import PageLayout from "../components/ui/PageLayout";
 import Modal from "../components/ui/Modal";
 import MemberSidebar from "../components/Group/MemberSidebar";
+import { formatError } from "../lib/errors";
 
 // Task ids are namespaced ("task-5") because dnd-kit needs ids unique across
 // lists AND tasks. Resolve which list currently owns a task id.
@@ -19,14 +21,6 @@ const findListIdForTask = (order, taskId) => {
 
 const sameOrder = (a, b) =>
     a.length === b.length && a.every((id, index) => id === b[index]);
-
-// FastAPI returns `detail` as a string for HTTPException and as a list for
-// validation errors; keep both readable in alerts.
-const formatError = (detail, fallback) => {
-    if (typeof detail === "string") return detail;
-    if (detail) return JSON.stringify(detail);
-    return fallback;
-};
 
         // AUTHORIZE ON FRONTEND FIRST! SWAGGER UI DOESN'T PUT TOKEN TO LOCALSTORAGE.
         // front end test group id = 5
@@ -90,6 +84,10 @@ export default function Board() {
     const [showCreateListForm, setShowCreateListForm] = useState(false);
     const [showCreateTaskForm, setShowCreateTaskForm] = useState(false);
     const [createTaskTargetListId, setCreateTaskTargetListId] = useState(null);
+
+    // Task edit modal and the current user's role (viewers cannot delete).
+    const [selectedTaskId, setSelectedTaskId] = useState(null);
+    const [currentUserRole, setCurrentUserRole] = useState(null);
     
 
     // Insert the created list locally so it shows up without a refetch.
@@ -122,6 +120,38 @@ export default function Board() {
         const nextTaskOrder = { ...taskOrderRef.current, [listId]: [...currentIds, renderId] };
         taskOrderRef.current = nextTaskOrder;
         setTaskOrder(nextTaskOrder);
+    }
+
+    // Replace the edited task in place; PATCH no longer carries list_id, so the
+    // task never moves unless the user drags it.
+    const handleTaskUpdated = (data) => {
+        if (!data?.id) return;
+
+        const renderId = `task-${data.id}`;
+        setTaskDatas((prev) => ({ ...prev, [renderId]: { ...prev[renderId], ...data } }));
+        setSelectedTaskId(null);
+    }
+
+    // Remove the deleted task from both the data map and its list order.
+    const handleTaskDeleted = (task) => {
+        if (!task?.id) return;
+
+        const renderId = `task-${task.id}`;
+        setTaskDatas((prev) => {
+            const next = { ...prev };
+            delete next[renderId];
+            return next;
+        });
+
+        const nextTaskOrder = Object.fromEntries(
+            Object.entries(taskOrderRef.current).map(([listId, ids]) => [
+                listId,
+                ids.filter((itemId) => itemId !== renderId),
+            ])
+        );
+        taskOrderRef.current = nextTaskOrder;
+        setTaskOrder(nextTaskOrder);
+        setSelectedTaskId(null);
     }
 
     // handle drop, patch/put  actually in this case post request to reorder
@@ -256,6 +286,33 @@ export default function Board() {
         fetchKanban();
     }, []);
 
+    useEffect(() => {
+        const fetchRole = async () => {
+            try {
+                const token = localStorage.getItem("accessToken");
+                const response = await fetch(`${import.meta.env.VITE_API_URL}/groups/${group_id}/members/me`, {
+                    method: 'GET',
+                    headers: {
+                        'Authorization': `Bearer ${token}`,
+                        'Content-Type': 'application/json'
+                    }
+                });
+                if (response.ok) {
+                    const data = await response.json();
+                    setCurrentUserRole(data.role ?? null);
+                }
+            } catch (err) {
+                console.error("Error fetching role:", err);
+            }
+        };
+
+        fetchRole();
+    }, [group_id]);
+
+    const selectedTask = selectedTaskId ? taskDatas[selectedTaskId] : null;
+    const selectedTaskListId = selectedTaskId ? findListIdForTask(taskOrder, selectedTaskId) : null;
+    const canDeleteTasks = currentUserRole === "admin" || currentUserRole === "member";
+
  
     if (loading) {
         return (
@@ -371,7 +428,10 @@ export default function Board() {
                                     id={taskId}
                                     title={taskDatas[taskId]?.title}
                                     index={taskIndex}
-                                    group={listId} 
+                                    group={listId}
+                                    dueDate={taskDatas[taskId]?.due_date}
+                                    completed={Boolean(taskDatas[taskId]?.completed_at)}
+                                    onClick={() => setSelectedTaskId(taskId)}
                                 />
                             )})}
                             
@@ -415,6 +475,18 @@ export default function Board() {
             {showCreateTaskForm && (
                 <Modal title="Create a task" onClose={() => setShowCreateTaskForm(false)}>
                     <CreateTaskForm onSuccess={handleTaskCreated} listId={createTaskTargetListId} groupId={group_id} />
+                </Modal>
+            )}
+            {selectedTask && selectedTaskListId != null && (
+                <Modal title="Edit task" onClose={() => setSelectedTaskId(null)}>
+                    <EditTaskForm
+                        task={selectedTask}
+                        listId={selectedTaskListId}
+                        groupId={group_id}
+                        canDelete={canDeleteTasks}
+                        onSuccess={handleTaskUpdated}
+                        onDeleted={handleTaskDeleted}
+                    />
                 </Modal>
             )}
 

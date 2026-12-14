@@ -2,6 +2,7 @@ import { useState } from "react"
 import { useParams } from "react-router-dom"
 import Input from "../ui/Input"
 import Button from "../ui/Button"
+import { formatError } from "../../lib/errors"
 
 
 
@@ -29,8 +30,7 @@ function GrpInvtLinkGenerator() {
                     setInviteLink(data)
                 } else {
                     const errorData = await response.json().catch(() => null);
-                    const detail = errorData?.detail;
-                    alert(typeof detail === "string" ? detail : (detail ? JSON.stringify(detail) : "Error generating link"));
+                    alert(formatError(errorData?.detail, "Error generating link"));
                 }
             } catch(err) {
                 console.error("Error", err)

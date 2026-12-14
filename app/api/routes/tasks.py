@@ -1,7 +1,7 @@
-from fastapi import APIRouter, HTTPException, Depends, status
+from fastapi import APIRouter, HTTPException, Depends, Response, status
 from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
-from app.models import User, Task
+from app.models import User, Task, Member
 from app.schemas.reorder import TaskReorderRequest
 from app.schemas.task import TaskCreate, TaskRead, TaskUpdate
 from app.schemas.member import GroupRole
@@ -23,6 +23,43 @@ async def validate_assignee(db: AsyncSession, group_id: int, assigned_to_id: int
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Assignee must be a member of this group."
         )
+
+
+async def get_task_context(
+    db: AsyncSession,
+    list_id: int,
+    task_id: int,
+    current_user: User
+) -> tuple[Task, Member]:
+    lst = await crud.get_list_by_id(db, list_id=list_id)
+    if not lst:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="List not found."
+        )
+
+    board = await crud.get_board(db, board_id=lst.board_id)
+    if not board:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Board not found."
+        )
+
+    member = await crud.get_member(db, group_id=board.group_id, user_id=current_user.id)
+    if not member:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Access denied."
+        )
+
+    tsk = await crud.get_task_by_id(db, task_id=task_id)
+    if not tsk or tsk.list_id != list_id:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Task not found in this list."
+        )
+
+    return tsk, member
 
 
 @router.post('/lists/{list_id}/tasks', response_model=TaskRead, status_code=status.HTTP_201_CREATED)
@@ -117,38 +154,7 @@ async def get_task(
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user)
 ):
-    # Verify list exists
-    lst = await crud.get_list_by_id(db, list_id=list_id)
-    if not lst:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="List not found."
-        )
-
-    # Verify board exists
-    board = await crud.get_board(db, board_id=lst.board_id)
-    if not board:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Board not found."
-        )
-
-    # Verify user permissions
-    member = await crud.get_member(db, group_id=board.group_id, user_id=current_user.id)
-    if not member:
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="Access denied."
-        )
-
-    # Fetch task
-    tsk = await crud.get_task_by_id(db, task_id=task_id)
-    if not tsk or tsk.list_id != list_id:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Task not found in this list."
-        )
-
+    tsk, _ = await get_task_context(db, list_id, task_id, current_user)
     return tsk
 
 
@@ -161,28 +167,7 @@ async def patch_task(
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user)
 ):
-
-    lst = await crud.get_list_by_id(db, list_id=list_id)
-    if not lst:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="List not found."
-        )
-
-    board = await crud.get_board(db, board_id=lst.board_id)
-    if not board:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Board not found."
-        )
-
-    # Verify user permissions
-    member = await crud.get_member(db, group_id=board.group_id, user_id=current_user.id)
-    if not member:
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="Access denied."
-        )
+    _, member = await get_task_context(db, list_id, task_id, current_user)
 
     if not (member.role == GroupRole.ADMIN or member.role == GroupRole.MEMBER):
         raise HTTPException(
@@ -190,18 +175,24 @@ async def patch_task(
             detail="Unauthorized"
         )
 
-    # Fetch task
-    tsk = await crud.get_task_by_id(db, task_id=task_id)
-    if not tsk or tsk.list_id != list_id:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Task not found in this list."
-        )
-
-    await validate_assignee(db, group_id=board.group_id, assigned_to_id=new_data.assigned_to_id)
+    await validate_assignee(db, group_id=member.group_id, assigned_to_id=new_data.assigned_to_id)
 
     task_update = await crud.update_task(db, task_data=new_data, task_id=task_id)
     return task_update
+
+
+@router.delete('/lists/{list_id}/tasks/{task_id}', status_code=status.HTTP_204_NO_CONTENT)
+async def delete_task(
+    list_id: int,
+    task_id: int,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user)
+):
+    tsk, member = await get_task_context(db, list_id, task_id, current_user)
+    require_editor(member)
+
+    await crud.delete_task(db, task=tsk)
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
 @router.post("/{group_id}/tasks/reorder")

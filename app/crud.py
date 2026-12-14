@@ -295,6 +295,11 @@ async def update_task(db: AsyncSession, task_data: task.TaskUpdate, task_id: int
     return task
 
 
+async def delete_task(db: AsyncSession, task: Task):
+    await db.delete(task)
+    await db.commit()
+
+
 async def get_tasks_by_member(db: AsyncSession, group_id: int, user_id: int):
     stmt = (
         select(Task)

@@ -200,6 +200,7 @@ All endpoints are under `/api`. Authenticated requests use `Authorization: Beare
 | `POST` | `/api/lists/{list_id}/tasks` | Create a task |
 | `GET` | `/api/lists/{list_id}/tasks/{task_id}` | Task details |
 | `PATCH` | `/api/lists/{list_id}/tasks/{task_id}` | Update a task |
+| `DELETE` | `/api/lists/{list_id}/tasks/{task_id}` | Delete a task |
 | `POST` | `/api/{group_id}/tasks/reorder` | Reorder or move tasks |
 | `GET` | `/api/groups/{group_id}/members/me` | Current user's role in a group |
 | `GET` | `/api/groups/{group_id}/members/{user_id}/tasks` | Tasks assigned to a member |
