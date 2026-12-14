@@ -3,12 +3,7 @@ import Button from "../ui/Button";
 import ConfirmDialog from "../ui/ConfirmDialog";
 import TaskFields from "./TaskFields";
 import { dateInputToPayload, dueDateToInput } from "../../lib/taskDates";
-
-const formatError = (detail, fallback) => {
-    if (typeof detail === "string") return detail;
-    if (detail) return JSON.stringify(detail);
-    return fallback;
-};
+import { formatError } from "../../lib/errors";
 
 function EditTaskForm({ task, listId, groupId, canDelete, onSuccess, onDeleted }) {
     const [title, setTitle] = useState(task.title ?? "");
@@ -18,6 +13,7 @@ function EditTaskForm({ task, listId, groupId, canDelete, onSuccess, onDeleted }
     );
     const [dueDate, setDueDate] = useState(dueDateToInput(task.due_date));
     const [completed, setCompleted] = useState(Boolean(task.completed_at));
+    const [initialCompleted] = useState(Boolean(task.completed_at));
     const [saving, setSaving] = useState(false);
     const [confirmingDelete, setConfirmingDelete] = useState(false);
     const [deleting, setDeleting] = useState(false);
@@ -32,8 +28,13 @@ function EditTaskForm({ task, listId, groupId, canDelete, onSuccess, onDeleted }
             description,
             assigned_to_id: assignedToId === "" ? null : Number(assignedToId),
             due_date: dateInputToPayload(dueDate),
-            completed_at: completed ? new Date().toISOString() : null,
         };
+
+        // Only re-stamp completion when the checkbox actually changed, so
+        // editing other fields keeps the original completion time.
+        if (completed !== initialCompleted) {
+            payload.completed_at = completed ? new Date().toISOString() : null;
+        }
 
         setSaving(true);
         try {

@@ -2,16 +2,11 @@ import { useState } from "react"
 import Button from "../ui/Button";
 import TaskFields from "./TaskFields";
 import { dateInputToPayload } from "../../lib/taskDates";
+import { formatError } from "../../lib/errors";
 
 // Mirrors app/schemas/task.py so the browser blocks what the API would reject:
 // title   5-50 chars, letters/numbers/spaces/commas
 // description 5-250 chars, letters/numbers/spaces/commas/periods/question marks
-
-const formatError = (detail, fallback) => {
-    if (typeof detail === "string") return detail;
-    if (detail) return JSON.stringify(detail);
-    return fallback;
-};
 
 function CreateTaskForm({ onSuccess, listId, groupId }) {
     const [title, setTitle] = useState("");

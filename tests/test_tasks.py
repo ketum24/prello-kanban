@@ -458,6 +458,19 @@ async def test_delete_task_removes_only_that_task(
 
 
 @pytest.mark.asyncio
+async def test_delete_task_as_member_succeeds(
+    mock_group, mock_list, add_test_admin, add_test_member, other_user, auth_client, db_session
+):
+    task = await post_task(auth_client, mock_list.id)
+    await login_as(auth_client, "otheruser")
+
+    response = await auth_client.delete(f"/lists/{mock_list.id}/tasks/{task['id']}")
+
+    assert response.status_code == 204
+    assert await db_session.get(Task, task["id"]) is None
+
+
+@pytest.mark.asyncio
 async def test_delete_task_as_viewer_is_forbidden(
     mock_group, mock_list, add_test_admin, add_test_viewer, other_user, auth_client, db_session
 ):

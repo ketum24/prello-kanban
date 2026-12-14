@@ -2,6 +2,7 @@ import { useState } from "react"
 import { useParams } from "react-router-dom";
 import Input from "../ui/Input";
 import Button from "../ui/Button";
+import { formatError } from "../../lib/errors";
 
 
 function CreateListForm({ onSuccess }) {
@@ -32,8 +33,7 @@ function CreateListForm({ onSuccess }) {
                 return data;
             } else {
                 const errorData = await response.json().catch(() => null);
-                const detail = errorData?.detail;
-                alert(typeof detail === "string" ? detail : (detail ? JSON.stringify(detail) : "Error creating list"));
+                alert(formatError(errorData?.detail, "Error creating list"));
             }
         } catch (error) {
             console.error("Error:", error)

@@ -10,6 +10,7 @@ import { useParams } from "react-router-dom";
 import PageLayout from "../components/ui/PageLayout";
 import Modal from "../components/ui/Modal";
 import MemberSidebar from "../components/Group/MemberSidebar";
+import { formatError } from "../lib/errors";
 
 // Task ids are namespaced ("task-5") because dnd-kit needs ids unique across
 // lists AND tasks. Resolve which list currently owns a task id.
@@ -20,14 +21,6 @@ const findListIdForTask = (order, taskId) => {
 
 const sameOrder = (a, b) =>
     a.length === b.length && a.every((id, index) => id === b[index]);
-
-// FastAPI returns `detail` as a string for HTTPException and as a list for
-// validation errors; keep both readable in alerts.
-const formatError = (detail, fallback) => {
-    if (typeof detail === "string") return detail;
-    if (detail) return JSON.stringify(detail);
-    return fallback;
-};
 
         // AUTHORIZE ON FRONTEND FIRST! SWAGGER UI DOESN'T PUT TOKEN TO LOCALSTORAGE.
         // front end test group id = 5

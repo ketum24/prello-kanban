@@ -1,5 +1,6 @@
 import { useRef } from "react";
 import {useSortable} from "@dnd-kit/react/sortable";
+import { dueDateToInput } from "../../lib/taskDates";
 
 // Sortable Item
 function TaskCard({ id, title, index, group, dueDate, completed, onClick }) {
@@ -44,7 +45,7 @@ function TaskCard({ id, title, index, group, dueDate, completed, onClick }) {
                 )}
             </div>
             <p className="mt-2 text-xs text-gray-500">
-                Due {dueDate ? dueDate.slice(0, 10) : "—"}
+                Due {dueDateToInput(dueDate) || "—"}
             </p>
         </div>
     );

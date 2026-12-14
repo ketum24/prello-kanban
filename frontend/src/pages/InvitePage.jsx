@@ -3,12 +3,7 @@ import { Link, useNavigate, useParams } from "react-router-dom";
 import LoginForm from "../components/Forms/LoginForm";
 import PageLayout from "../components/ui/PageLayout";
 import Card from "../components/ui/Card";
-
-const formatError = (detail, fallback) => {
-    if (typeof detail === "string") return detail;
-    if (detail) return JSON.stringify(detail);
-    return fallback;
-};
+import { formatError } from "../lib/errors";
 
 function InvitePage() {
     const { code } = useParams();
