@@ -1,7 +1,7 @@
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select, delete, func
 from sqlalchemy.orm import selectinload
-from app.models import User, Group, Member, Board, Task, List
+from app.models import User, Group, GroupInvite, Member, Board, Task, List
 from app.schemas import user, group, member, board, task, list as list_schema
 from app.core import security
 
@@ -127,9 +127,18 @@ async def update_group(db: AsyncSession, target_group: Group, group_update: grou
     return target_group
 
 
-async def delete_group(db: AsyncSession, group_to_delete: Group):
-    stmt = delete(Group).where(Group.id == group_to_delete.id)
-    await db.execute(stmt)
+async def delete_group_cascade(db: AsyncSession, group_to_delete: Group):
+    group_id = group_to_delete.id
+    board_ids = select(Board.id).where(Board.group_id == group_id)
+    list_ids = select(List.id).where(List.board_id.in_(board_ids))
+
+    # Explicit child deletes keep SQLite and Postgres behaviour identical.
+    await db.execute(delete(Task).where(Task.list_id.in_(list_ids)))
+    await db.execute(delete(List).where(List.board_id.in_(board_ids)))
+    await db.execute(delete(Board).where(Board.group_id == group_id))
+    await db.execute(delete(GroupInvite).where(GroupInvite.group_id == group_id))
+    await db.execute(delete(Member).where(Member.group_id == group_id))
+    await db.execute(delete(Group).where(Group.id == group_id))
     await db.commit()
     return None
 
@@ -242,6 +251,13 @@ async def get_lists_by_board_id(db: AsyncSession, board_id: int):
     stmt = select(List).where(List.board_id == board_id).options(selectinload(List.tasks))
     result = await db.execute(stmt)
     return result.scalars().all()
+
+
+async def delete_list(db: AsyncSession, lst: List):
+    await db.execute(delete(Task).where(Task.list_id == lst.id))
+    await db.execute(delete(List).where(List.id == lst.id))
+    await db.commit()
+    return None
 
 
 # TASK CRUD FUNC

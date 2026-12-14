@@ -9,6 +9,7 @@ import EditTaskForm from "../components/Forms/EditTaskForm"
 import { useParams } from "react-router-dom";
 import PageLayout from "../components/ui/PageLayout";
 import Modal from "../components/ui/Modal";
+import ConfirmDialog from "../components/ui/ConfirmDialog";
 import MemberSidebar from "../components/Group/MemberSidebar";
 import { formatError } from "../lib/errors";
 
@@ -88,6 +89,10 @@ export default function Board() {
     // Task edit modal and the current user's role (viewers cannot delete).
     const [selectedTaskId, setSelectedTaskId] = useState(null);
     const [currentUserRole, setCurrentUserRole] = useState(null);
+
+    // List deletion (admins only).
+    const [listToDelete, setListToDelete] = useState(null);
+    const [deletingList, setDeletingList] = useState(false);
     
 
     // Insert the created list locally so it shows up without a refetch.
@@ -153,6 +158,60 @@ export default function Board() {
         setTaskOrder(nextTaskOrder);
         setSelectedTaskId(null);
     }
+
+    // Remove a deleted list, its tasks and their order from local state.
+    const handleListDeleted = (listId) => {
+        const deletedTaskIds = taskOrderRef.current[listId] ?? [];
+
+        setTaskDatas((prev) => {
+            const next = { ...prev };
+            deletedTaskIds.forEach((taskId) => delete next[taskId]);
+            return next;
+        });
+
+        const nextTaskOrder = { ...taskOrderRef.current };
+        delete nextTaskOrder[listId];
+        taskOrderRef.current = nextTaskOrder;
+        setTaskOrder(nextTaskOrder);
+
+        const nextListOrder = listOrderRef.current.filter((id) => id !== listId);
+        listOrderRef.current = nextListOrder;
+        setListOrder(nextListOrder);
+
+        setListDatas((prev) => {
+            const next = { ...prev };
+            delete next[listId];
+            return next;
+        });
+
+        setListToDelete(null);
+    };
+
+    const handleDeleteList = async () => {
+        if (listToDelete == null) return;
+
+        const token = localStorage.getItem("accessToken");
+        setDeletingList(true);
+        try {
+            const response = await fetch(`${import.meta.env.VITE_API_URL}/boards/${board_id}/lists/${listToDelete}`, {
+                method: "DELETE",
+                headers: {
+                    "Authorization": `Bearer ${token}`,
+                },
+            });
+            if (response.ok) {
+                handleListDeleted(listToDelete);
+                return;
+            }
+            const errorData = await response.json().catch(() => null);
+            alert(formatError(errorData?.detail, "Error deleting list"));
+        } catch (error) {
+            console.error("Error:", error);
+            alert("Network error while deleting the list.");
+        } finally {
+            setDeletingList(false);
+        }
+    };
 
     // handle drop, patch/put  actually in this case post request to reorder
     // and websocket read, update with css transform smoothly
@@ -312,6 +371,7 @@ export default function Board() {
     const selectedTask = selectedTaskId ? taskDatas[selectedTaskId] : null;
     const selectedTaskListId = selectedTaskId ? findListIdForTask(taskOrder, selectedTaskId) : null;
     const canDeleteTasks = currentUserRole === "admin" || currentUserRole === "member";
+    const canDeleteLists = currentUserRole === "admin";
 
  
     if (loading) {
@@ -420,7 +480,14 @@ export default function Board() {
                 <div className="mt-6 flex items-start gap-6">
                     <div className="flex min-w-0 flex-1 items-start gap-4 overflow-x-auto pb-4">
                     {listOrder.map((listId, listIndex) => (
-                        <ListColumn key={listId} id={listId} index={listIndex} title={listDatas[listId]?.title}>
+                        <ListColumn
+                            key={listId}
+                            id={listId}
+                            index={listIndex}
+                            title={listDatas[listId]?.title}
+                            canDelete={canDeleteLists}
+                            onDelete={() => setListToDelete(listId)}
+                        >
                             {taskOrder[listId]?.map((taskId, taskIndex) => {
                             return  (
                                 <TaskCard
@@ -488,6 +555,15 @@ export default function Board() {
                         onDeleted={handleTaskDeleted}
                     />
                 </Modal>
+            )}
+            {listToDelete != null && (
+                <ConfirmDialog
+                    title="Delete list"
+                    message={`Delete "${listDatas[listToDelete]?.title}"? Every task in this list is deleted too. This cannot be undone.`}
+                    pending={deletingList}
+                    onConfirm={handleDeleteList}
+                    onClose={() => setListToDelete(null)}
+                />
             )}
 
         </PageLayout>

@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Response, status
 from sqlalchemy import select, delete
 from sqlalchemy.ext.asyncio import AsyncSession
 from app.models import User, GroupInvite
@@ -84,7 +84,28 @@ async def get_group(
     return target_group
 
 
-# write group update and delete endpoints!
+@router.delete('/{group_id}', status_code=status.HTTP_204_NO_CONTENT)
+async def delete_group(
+    group_id: int,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    target_group = await crud.get_group_by_id(db, group_id)
+    if not target_group:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Group not found."
+        )
+
+    member = await crud.get_member(db, group_id=group_id, user_id=current_user.id)
+    if not member or member.role != GroupRole.ADMIN:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Only group admins can delete groups."
+        )
+
+    await crud.delete_group_cascade(db, target_group)
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
 
