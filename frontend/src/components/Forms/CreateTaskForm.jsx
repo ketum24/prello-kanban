@@ -1,7 +1,7 @@
 import { useState } from "react"
-import Input from "../ui/Input";
 import Button from "../ui/Button";
-import useGroupMembers from "../../hooks/useGroupMembers";
+import TaskFields from "./TaskFields";
+import { dateInputToPayload } from "../../lib/taskDates";
 
 // Mirrors app/schemas/task.py so the browser blocks what the API would reject:
 // title   5-50 chars, letters/numbers/spaces/commas
@@ -17,7 +17,7 @@ function CreateTaskForm({ onSuccess, listId, groupId }) {
     const [title, setTitle] = useState("");
     const [description, setDescription] = useState("");
     const [assignedToId, setAssignedToId] = useState("");
-    const { members, loading: membersLoading, error: membersError } = useGroupMembers(groupId);
+    const [dueDate, setDueDate] = useState("");
 
     const handleSubmit = async (e) => {
         e.preventDefault();
@@ -30,6 +30,7 @@ function CreateTaskForm({ onSuccess, listId, groupId }) {
             description,
             list_id: Number(listId),
             assigned_to_id: assignedToId === "" ? null : Number(assignedToId),
+            due_date: dateInputToPayload(dueDate),
         };
 
         try {
@@ -45,6 +46,8 @@ function CreateTaskForm({ onSuccess, listId, groupId }) {
                 const data = await response.json();
                 setTitle("");
                 setDescription("");
+                setAssignedToId("");
+                setDueDate("");
                 if (onSuccess) onSuccess(data);
                 return data;
             } else {
@@ -58,65 +61,18 @@ function CreateTaskForm({ onSuccess, listId, groupId }) {
 
     return (
         <form onSubmit={handleSubmit} className="space-y-4">
-            <div>
-                <label htmlFor="task-title" className="mb-1 block text-sm font-medium text-gray-700">Title</label>
-                <Input
-                    id="task-title"
-                    type="text"
-                    placeholder="Enter task title"
-                    value={title}
-                    onChange={(e) => setTitle(e.target.value)}
-                    minLength={5}
-                    maxLength={50}
-                    pattern="[A-Za-z0-9, ]+"
-                    title="5-50 characters: letters, numbers, spaces and commas only"
-                    required
-                />
-                <small className="mt-1 block text-xs text-gray-500">
-                    5-50 characters. Letters, numbers, spaces and commas only.
-                </small>
-            </div>
-
-            <div>
-                <label htmlFor="task-description" className="mb-1 block text-sm font-medium text-gray-700">Description</label>
-                <textarea
-                    id="task-description"
-                    className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 placeholder:text-gray-400 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-200"
-                    placeholder="Enter task description"
-                    value={description}
-                    onChange={(e) => setDescription(e.target.value)}
-                    minLength={5}
-                    maxLength={250}
-                    pattern="[A-Za-z0-9,.? ]+"
-                    title="5-250 characters: letters, numbers, spaces and periods/question marks only"
-                    rows={3}
-                    required
-                />
-                <small className="mt-1 block text-xs text-gray-500">
-                    5-250 characters. No apostrophes, hyphens or line breaks.
-                </small>
-            </div>
-
-            <div>
-                <label htmlFor="task-assignee" className="mb-1 block text-sm font-medium text-gray-700">Assignee</label>
-                <select
-                    id="task-assignee"
-                    className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-200 disabled:bg-gray-50 disabled:text-gray-400"
-                    value={assignedToId}
-                    onChange={(e) => setAssignedToId(e.target.value)}
-                    disabled={membersLoading}
-                >
-                    <option value="">Unassigned</option>
-                    {members.map((member) => (
-                        <option key={member.user_id} value={member.user_id}>
-                            {member.username}
-                        </option>
-                    ))}
-                </select>
-                {membersError && (
-                    <small className="mt-1 block text-xs text-red-600">{membersError}</small>
-                )}
-            </div>
+            <TaskFields
+                groupId={groupId}
+                idPrefix="create-task"
+                title={title}
+                onTitleChange={setTitle}
+                description={description}
+                onDescriptionChange={setDescription}
+                assignedToId={assignedToId}
+                onAssignedToIdChange={setAssignedToId}
+                dueDate={dueDate}
+                onDueDateChange={setDueDate}
+            />
 
             <Button type="submit" className="w-full">Create Task</Button>
         </form>

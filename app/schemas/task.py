@@ -68,9 +68,14 @@ class TaskUpdate(BaseModel):
         max_length=250,
         pattern=r"^[A-Za-z0-9,.? ]+$"
     )
-    list_id: Optional[int] = None
     assigned_to_id: Optional[int] = None
+    due_date: Optional[datetime] = None
     completed_at: Optional[datetime] = None
+
+    @field_validator("due_date")
+    @classmethod
+    def normalize_due_date(cls, value):
+        return as_naive_utc(value)
 
     @field_validator("completed_at")
     @classmethod

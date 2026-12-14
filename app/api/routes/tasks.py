@@ -1,4 +1,4 @@
-from fastapi import APIRouter, HTTPException, Depends, status
+from fastapi import APIRouter, HTTPException, Depends, Response, status
 from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 from app.models import User, Task
@@ -202,6 +202,47 @@ async def patch_task(
 
     task_update = await crud.update_task(db, task_data=new_data, task_id=task_id)
     return task_update
+
+
+@router.delete('/lists/{list_id}/tasks/{task_id}', status_code=status.HTTP_204_NO_CONTENT)
+async def delete_task(
+    list_id: int,
+    task_id: int,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user)
+):
+    lst = await crud.get_list_by_id(db, list_id=list_id)
+    if not lst:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="List not found."
+        )
+
+    board = await crud.get_board(db, board_id=lst.board_id)
+    if not board:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Board not found."
+        )
+
+    member = await crud.get_member(db, group_id=board.group_id, user_id=current_user.id)
+    if not member:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Access denied."
+        )
+
+    require_editor(member)
+
+    tsk = await crud.get_task_by_id(db, task_id=task_id)
+    if not tsk or tsk.list_id != list_id:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Task not found in this list."
+        )
+
+    await crud.delete_task(db, task_id=task_id)
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
 @router.post("/{group_id}/tasks/reorder")
