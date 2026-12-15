@@ -14,6 +14,7 @@ function MyTaskList() {
         const fetchTasks = async () => {
             const token = localStorage.getItem("accessToken");
             if (!token) {
+                setTasks([]);
                 setNeedsLogin(true);
                 setLoading(false);
                 return;
@@ -21,6 +22,9 @@ function MyTaskList() {
 
             setNeedsLogin(false);
             setError(null);
+            // Drop the previous list so an account switch never flashes old tasks.
+            setTasks([]);
+            setLoading(true);
             try {
                 const response = await fetch(`${import.meta.env.VITE_API_URL}/users/me/tasks`, {
                     method: "GET",
@@ -32,6 +36,8 @@ function MyTaskList() {
 
                 if (response.ok) {
                     setTasks(await response.json());
+                } else if (response.status === 401) {
+                    setNeedsLogin(true);
                 } else {
                     setError("Failed to fetch your tasks.");
                 }
