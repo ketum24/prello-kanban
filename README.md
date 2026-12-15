@@ -188,6 +188,7 @@ All endpoints are under `/api`. Authenticated requests use `Authorization: Beare
 | `GET` | `/api/groups` | Groups the current user belongs to |
 | `POST` | `/api/groups` | Create a group |
 | `GET` | `/api/groups/{group_id}` | Group details |
+| `DELETE` | `/api/groups/{group_id}` | Delete a group and everything in it (admin) |
 | `POST` | `/api/groups/{group_id}/invites` | Generate an invite link |
 | `POST` | `/api/invite/{code}` | Accept an invite and join a group |
 | `GET` | `/api/groups/{group_id}/boards` | Boards in a group |
@@ -195,6 +196,7 @@ All endpoints are under `/api`. Authenticated requests use `Authorization: Beare
 | `GET` | `/api/groups/{group_id}/boards/{board_id}` | Board with lists and tasks |
 | `GET` | `/api/boards/{board_id}/lists` | Lists in a board |
 | `POST` | `/api/boards/{board_id}/lists` | Create a list |
+| `DELETE` | `/api/boards/{board_id}/lists/{list_id}` | Delete a list and its tasks (admin) |
 | `POST` | `/api/boards/{board_id}/lists/reorder` | Reorder lists |
 | `GET` | `/api/lists/{list_id}/tasks` | Tasks in a list |
 | `POST` | `/api/lists/{list_id}/tasks` | Create a task |

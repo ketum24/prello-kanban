@@ -1,5 +1,5 @@
 import { useEffect, useState, } from "react";
-import { useParams } from 'react-router-dom';
+import { useNavigate, useParams } from 'react-router-dom';
 import CreateBoardForm from "../components/Forms/CreateBoardForm";
 import GroupBoardTable from "../components/Group/GroupBoardTable";
 import GrpInvtLinkGenerator from "../components/Group/GrpInvtLinkGenerator";
@@ -7,18 +7,50 @@ import PageLayout from "../components/ui/PageLayout";
 import Card from "../components/ui/Card";
 import Button from "../components/ui/Button";
 import Modal from "../components/ui/Modal";
+import ConfirmDialog from "../components/ui/ConfirmDialog";
+import { formatError } from "../lib/errors";
 
 function GroupDetail() {
     const { group_id } = useParams();
+    const navigate = useNavigate();
     const [isAdmin, setIsAdmin] = useState(false);
     const [showCreateBoardForm, setShowCreateBoardForm] = useState(false);
     const [refreshKey, setRefreshKey] = useState(0);
     const [error, setError] = useState(null);
     const [groupName, setGroupName] = useState("");
+    const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
+    const [deletingGroup, setDeletingGroup] = useState(false);
+    const [deleteError, setDeleteError] = useState(null);
 
     const handleBoardCreated = () => {
         setShowCreateBoardForm(false);
         setRefreshKey((prev) => prev + 1);
+    }
+
+    const handleDeleteGroup = async () => {
+        const token = localStorage.getItem("accessToken");
+        setDeletingGroup(true);
+        setDeleteError(null);
+        try {
+            const response = await fetch(`${import.meta.env.VITE_API_URL}/groups/${group_id}`, {
+                method: "DELETE",
+                headers: {
+                    "Authorization": `Bearer ${token}`,
+                },
+            });
+            if (response.ok) {
+                setShowDeleteConfirm(false);
+                navigate("/dashboard");
+                return;
+            }
+            const errorData = await response.json().catch(() => null);
+            setDeleteError(formatError(errorData?.detail, "Error deleting group"));
+        } catch (err) {
+            console.error("Error deleting group:", err);
+            setDeleteError("Network error while deleting the group.");
+        } finally {
+            setDeletingGroup(false);
+        }
     }
 
     useEffect(() => {
@@ -107,10 +139,43 @@ function GroupDetail() {
                 <GroupBoardTable key={refreshKey} />
             </div>
 
+            {isAdmin && (
+                <Card className="mt-8 border-red-200 p-5">
+                    <h2 className="text-sm font-semibold text-red-700">Danger zone</h2>
+                    <p className="mt-1 text-sm text-gray-500">
+                        Deleting this group permanently removes its boards, lists, tasks, invites and memberships.
+                    </p>
+                    <Button
+                        variant="danger"
+                        className="mt-4"
+                        onClick={() => {
+                            setDeleteError(null);
+                            setShowDeleteConfirm(true);
+                        }}
+                    >
+                        Delete group
+                    </Button>
+                </Card>
+            )}
+
             {showCreateBoardForm && (
                 <Modal title="Create a board" onClose={() => setShowCreateBoardForm(false)}>
                     <CreateBoardForm onSuccess={handleBoardCreated} />
                 </Modal>
+            )}
+
+            {showDeleteConfirm && (
+                <ConfirmDialog
+                    title="Delete group"
+                    message={`Delete "${groupName || `Group ${group_id}`}"? Its boards, lists, tasks, invites and memberships are deleted too. This cannot be undone.`}
+                    pending={deletingGroup}
+                    onConfirm={handleDeleteGroup}
+                    onClose={() => setShowDeleteConfirm(false)}
+                >
+                    {deleteError && (
+                        <p className="text-sm text-red-600">{deleteError}</p>
+                    )}
+                </ConfirmDialog>
             )}
         </PageLayout>
     );
