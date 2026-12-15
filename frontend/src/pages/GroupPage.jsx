@@ -145,13 +145,13 @@ function GroupDetail() {
                     <p className="mt-1 text-sm text-gray-500">
                         Deleting this group permanently removes its boards, lists, tasks, invites and memberships.
                     </p>
-                    {deleteError && (
-                        <p className="mt-3 text-sm text-red-600">{deleteError}</p>
-                    )}
                     <Button
                         variant="danger"
                         className="mt-4"
-                        onClick={() => setShowDeleteConfirm(true)}
+                        onClick={() => {
+                            setDeleteError(null);
+                            setShowDeleteConfirm(true);
+                        }}
                     >
                         Delete group
                     </Button>
@@ -171,7 +171,11 @@ function GroupDetail() {
                     pending={deletingGroup}
                     onConfirm={handleDeleteGroup}
                     onClose={() => setShowDeleteConfirm(false)}
-                />
+                >
+                    {deleteError && (
+                        <p className="text-sm text-red-600">{deleteError}</p>
+                    )}
+                </ConfirmDialog>
             )}
         </PageLayout>
     );
