@@ -379,3 +379,29 @@ async def get_tasks_by_member(db: AsyncSession, group_id: int, user_id: int):
     )
     result = await db.execute(stmt)
     return result.scalars().all()
+
+
+async def get_active_tasks_for_user(db: AsyncSession, user_id: int):
+    stmt = (
+        select(
+            Task.id,
+            Task.title,
+            Task.description,
+            Task.due_date,
+            Task.completed_at,
+            Group.id.label("group_id"),
+            Group.name.label("group_name"),
+            Board.id.label("board_id"),
+            Board.title.label("board_title"),
+            List.id.label("list_id"),
+            List.title.label("list_title"),
+        )
+        .join(List, Task.list_id == List.id)
+        .join(Board, List.board_id == Board.id)
+        .join(Group, Board.group_id == Group.id)
+        .where(Task.assigned_to_id == user_id, Task.completed_at.is_(None))
+        # Boolean sort puts false (dated) before true (null) on SQLite and Postgres.
+        .order_by(Task.due_date.is_(None), Task.due_date, Task.title)
+    )
+    result = await db.execute(stmt)
+    return result.mappings().all()

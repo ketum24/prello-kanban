@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import CreateGroupForm from "../components/Forms/CreateGroupForm";
 import UserGroupTable from "../components/User/UserGroupTable";
+import MyTaskList from "../components/User/MyTaskList";
 import PageLayout from "../components/ui/PageLayout";
 import Card from "../components/ui/Card";
 import Button from "../components/ui/Button";
@@ -94,6 +95,10 @@ function DashBoard() {
 
             <div className="mt-8">
                 <UserGroupTable key={refreshKey} />
+            </div>
+
+            <div className="mt-8">
+                <MyTaskList />
             </div>
 
             {(username || profileError) && (
