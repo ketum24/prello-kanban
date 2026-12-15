@@ -54,6 +54,20 @@ class TaskRead(TaskCreate):
         return data
 
 
+class MyTaskRead(BaseModel):
+    id: int
+    title: str
+    description: str
+    due_date: Optional[datetime] = None
+    completed_at: Optional[datetime] = None
+    group_id: int
+    group_name: str
+    board_id: int
+    board_title: str
+    list_id: int
+    list_title: str
+
+
 
 class TaskUpdate(BaseModel):
     title:  Optional[str] = Field(
