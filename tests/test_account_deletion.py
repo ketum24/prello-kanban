@@ -216,6 +216,67 @@ async def test_sole_admin_without_creator_transfers_only_promotion(
 
 
 @pytest.mark.asyncio
+async def test_creator_admin_with_co_admins_transfers_to_oldest_admin(
+    auth_client, registered_user, db_session
+):
+    creator = registered_user
+    oldest_admin = await create_user(db_session, "oldest_admin")
+    newer_admin = await create_user(db_session, "newer_admin")
+
+    group, _, _ = await seed_group(db_session, creator)
+    await add_member(db_session, group, creator, "admin", DAY)
+    await add_member(db_session, group, oldest_admin, "admin", datetime(2026, 1, 2))
+    await add_member(db_session, group, newer_admin, "admin", datetime(2026, 1, 3))
+
+    response = await auth_client.delete("/users/me")
+
+    assert response.status_code == 204
+    await db_session.refresh(group)
+    assert group.created_by_id == oldest_admin.id
+    assert (await get_member(db_session, group.id, oldest_admin.id)).role == "admin"
+    assert (await get_member(db_session, group.id, newer_admin.id)).role == "admin"
+
+
+@pytest.mark.asyncio
+async def test_promotion_tie_break_uses_lowest_user_id(
+    auth_client, registered_user, db_session
+):
+    older_id = await create_user(db_session, "older_id")
+    newer_id = await create_user(db_session, "newer_id")
+
+    group, _, _ = await seed_group(db_session, registered_user)
+    await add_member(db_session, group, registered_user, "admin", DAY)
+    await add_member(db_session, group, older_id, "member", datetime(2026, 1, 2))
+    await add_member(db_session, group, newer_id, "viewer", datetime(2026, 1, 2))
+
+    response = await auth_client.delete("/users/me")
+
+    assert response.status_code == 204
+    assert older_id.id < newer_id.id
+    assert (await get_member(db_session, group.id, older_id.id)).role == "admin"
+    assert (await get_member(db_session, group.id, newer_id.id)).role == "viewer"
+
+
+@pytest.mark.asyncio
+async def test_creator_without_membership_still_transfers_provenance(
+    auth_client, registered_user, db_session
+):
+    creator = registered_user
+    admin = await create_user(db_session, "remaining_admin")
+
+    group, _, _ = await seed_group(db_session, creator)
+    await add_member(db_session, group, admin, "admin", DAY)
+
+    response = await auth_client.delete("/users/me")
+
+    assert response.status_code == 204
+    await db_session.refresh(group)
+    assert group.created_by_id == admin.id
+    assert (await get_member(db_session, group.id, admin.id)).role == "admin"
+    assert await get_member(db_session, group.id, creator.id) is None
+
+
+@pytest.mark.asyncio
 async def test_member_and_viewer_only_lose_membership(
     auth_client, registered_user, db_session
 ):

@@ -18,6 +18,7 @@ function DashBoard() {
     const [confirmUsername, setConfirmUsername] = useState("");
     const [deletingAccount, setDeletingAccount] = useState(false);
     const [deleteError, setDeleteError] = useState(null);
+    const [profileError, setProfileError] = useState(null);
     const navigate = useNavigate();
 
     const handleGroupCreated = () => {
@@ -40,9 +41,12 @@ function DashBoard() {
                 if (response.ok) {
                     const data = await response.json();
                     setUsername(data.username);
+                } else {
+                    setProfileError("Could not load your account details.");
                 }
             } catch (err) {
                 console.error("Error fetching current user:", err);
+                setProfileError("Network error loading your account details.");
             }
         };
 
@@ -92,7 +96,7 @@ function DashBoard() {
                 <UserGroupTable key={refreshKey} />
             </div>
 
-            {username && (
+            {(username || profileError) && (
                 <Card className="mt-8 border-red-200 p-5">
                     <h2 className="text-sm font-semibold text-red-700">Danger zone</h2>
                     <p className="mt-1 text-sm text-gray-500">
@@ -102,6 +106,7 @@ function DashBoard() {
                     <Button
                         variant="danger"
                         className="mt-4"
+                        disabled={!username}
                         onClick={() => {
                             setConfirmUsername("");
                             setDeleteError(null);
@@ -110,6 +115,9 @@ function DashBoard() {
                     >
                         Delete account
                     </Button>
+                    {profileError && (
+                        <p className="mt-2 text-sm text-red-600">{profileError}</p>
+                    )}
                 </Card>
             )}
 
@@ -122,7 +130,7 @@ function DashBoard() {
             {showDeleteConfirm && (
                 <ConfirmDialog
                     title="Delete account"
-                    message={`This permanently deletes your account and cannot be undone. Groups where you are the only member are deleted, tasks assigned to you are unassigned, tasks you created become "Deleted user", and invites you created are revoked. Type your username to confirm.`}
+                    message={`This permanently deletes your account and cannot be undone. Groups where you are the only member are deleted; shared groups keep their data and another admin takes over. Tasks assigned to you are unassigned and invites you created are revoked. Type your username to confirm.`}
                     confirmLabel="Delete account"
                     pending={deletingAccount}
                     confirmDisabled={confirmUsername !== username}
