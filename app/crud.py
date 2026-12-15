@@ -1,8 +1,9 @@
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy import select, delete, func
+from sqlalchemy import select, delete, func, update, or_
 from sqlalchemy.orm import selectinload
 from app.models import User, Group, GroupInvite, Member, Board, Task, List
 from app.schemas import user, group, member, board, task, list as list_schema
+from app.schemas.member import GroupRole
 from app.core import security
 
 
@@ -53,8 +54,58 @@ async def update_current_user(db: AsyncSession, current_user: User, user_update:
 
 
 async def delete_current_user(db: AsyncSession, current_user: User):
-    stmt = delete(User).where(User.id == current_user.id)
+    user_id = current_user.id
+
+    member_group_ids = select(Member.group_id).where(Member.user_id == user_id)
+    stmt = (
+        select(Group)
+        .where(or_(Group.id.in_(member_group_ids), Group.created_by_id == user_id))
+        .options(selectinload(Group.members))
+    )
     result = await db.execute(stmt)
+    groups = result.scalars().unique().all()
+
+    for group in groups:
+        members = sorted(group.members, key=lambda m: (m.joined_at, m.user_id))
+        caller = next((m for m in members if m.user_id == user_id), None)
+        remaining = [m for m in members if m is not caller]
+
+        if not remaining:
+            # Nothing outlives the caller in this group, so delete it whole.
+            await _delete_group_and_children(db, group.id)
+            continue
+
+        remaining_admins = [m for m in remaining if m.role == GroupRole.ADMIN]
+        successor = remaining_admins[0] if remaining_admins else None
+
+        if caller is not None and caller.role == GroupRole.ADMIN and successor is None:
+            successor = remaining[0]
+            successor.role = GroupRole.ADMIN
+
+        if group.created_by_id == user_id:
+            # Provenance must point at an admin; if the caller was not an admin
+            # (or was no longer a member), promote the oldest remaining member.
+            if successor is None:
+                successor = remaining[0]
+                successor.role = GroupRole.ADMIN
+            group.created_by_id = successor.user_id
+
+    # Session is configured with autoflush=False, so the succession changes above
+    # must reach the database before the user row is deleted (Postgres enforces
+    # the foreign keys; SQLite would hide the ordering bug).
+    await db.flush()
+
+    # Everything the caller leaves behind in surviving groups.
+    await db.execute(
+        update(Task).where(Task.assigned_to_id == user_id).values(assigned_to_id=None)
+    )
+    await db.execute(
+        update(Task).where(Task.created_by == user_id).values(created_by=None)
+    )
+    await db.execute(delete(GroupInvite).where(GroupInvite.created_by == user_id))
+    await db.execute(delete(Member).where(Member.user_id == user_id))
+    await db.execute(delete(User).where(User.id == user_id))
+    await db.commit()
     return None
 
 
@@ -127,8 +178,7 @@ async def update_group(db: AsyncSession, target_group: Group, group_update: grou
     return target_group
 
 
-async def delete_group_cascade(db: AsyncSession, group_to_delete: Group):
-    group_id = group_to_delete.id
+async def _delete_group_and_children(db: AsyncSession, group_id: int):
     board_ids = select(Board.id).where(Board.group_id == group_id)
     list_ids = select(List.id).where(List.board_id.in_(board_ids))
 
@@ -139,6 +189,10 @@ async def delete_group_cascade(db: AsyncSession, group_to_delete: Group):
     await db.execute(delete(GroupInvite).where(GroupInvite.group_id == group_id))
     await db.execute(delete(Member).where(Member.group_id == group_id))
     await db.execute(delete(Group).where(Group.id == group_id))
+
+
+async def delete_group_cascade(db: AsyncSession, group_to_delete: Group):
+    await _delete_group_and_children(db, group_to_delete.id)
     await db.commit()
     return None
 

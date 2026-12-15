@@ -86,7 +86,7 @@ class Task(Base):
     list_id: Mapped[int] = mapped_column(ForeignKey("list_info.id"))
     position: Mapped[int] = mapped_column()
     assigned_to_id: Mapped[Optional[int]] = mapped_column(ForeignKey("user_account.id"))
-    created_by: Mapped[int] = mapped_column(ForeignKey("user_account.id"))
+    created_by: Mapped[Optional[int]] = mapped_column(ForeignKey("user_account.id"))
     due_date: Mapped[Optional[datetime]] = mapped_column(DateTime, default=None, nullable=True)
     completed_at: Mapped[Optional[datetime]] = mapped_column(DateTime, default=None, nullable=True)
     list: Mapped["List"] = relationship(back_populates="tasks")

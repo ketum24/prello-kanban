@@ -8,6 +8,7 @@ function ConfirmDialog({
     cancelLabel = "Cancel",
     danger = true,
     pending = false,
+    confirmDisabled = false,
     onConfirm,
     onClose,
     children,
@@ -33,7 +34,7 @@ function ConfirmDialog({
                     <Button
                         variant={danger ? "danger" : "primary"}
                         onClick={handleConfirm}
-                        disabled={pending}
+                        disabled={pending || confirmDisabled}
                     >
                         {pending ? "Working..." : confirmLabel}
                     </Button>
